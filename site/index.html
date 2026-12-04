@@ -69,6 +69,18 @@
     .chart-wrap { min-width: 0; padding: 16px 18px 14px; }
     .chart-wrap svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; }
     .chart-legend { display: flex; gap: 18px; align-items: center; padding: 0 4px 4px; color: var(--muted); font-size: 10px; }
+    .chart-legend .horizon-tabs { margin: 0 0 0 auto; }
+    .performance-charts.has-position-history { display: grid; grid-template-columns: minmax(0, 1fr) minmax(152px, 19%); gap: 14px; align-items: center; }
+    #performance-chart:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    #performance-chart[tabindex] { cursor: crosshair; }
+    .performance-inspect { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+    .performance-inspect time { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .performance-inspect dl { display: grid; gap: 4px; margin: 7px 0 0; font-size: 11px; }
+    .performance-inspect dl + dl { border-top: 1px solid var(--line); padding-top: 7px; }
+    .performance-inspect dl div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .performance-inspect dt { color: var(--muted); }
+    .performance-inspect dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .performance-inspect .series-dot { display: inline-block; margin-right: 5px; opacity: 1; }
     .legend-item { display: flex; align-items: center; gap: 6px; }
     .legend-line { width: 18px; height: 2px; background: var(--green); }
     .legend-area { width: 18px; height: 8px; border-radius: 2px; background: rgba(164,69,60,.18); }
@@ -80,7 +92,6 @@
     .series-toggle.active { border-color: var(--series-color); color: var(--series-color); background: var(--surface); box-shadow: 0 1px 4px rgba(22,56,43,.09); }
     .series-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--series-color); opacity: .58; }
     .series-toggle.active .series-dot { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-color) 13%, transparent); }
-    .series-hint { margin-left: auto; color: var(--quiet); font-size: 9px; }
     .two-column { display: grid; grid-template-columns: minmax(0,1.24fr) minmax(360px,.76fr); gap: 16px; margin-bottom: 16px; }
     .b0-summary { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; margin: 18px 22px 0; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
     .z-value { font-size: 36px; font-weight: 650; line-height: 1; letter-spacing: -.055em; }
@@ -159,8 +170,11 @@
       .horizon-tabs { margin-top: 13px; } .metric-row { grid-template-columns: 1fr 1fr; margin: 17px 18px 0; }
       .metric { padding: 12px; } .metric:first-child { padding-left: 12px; } .metric:nth-child(3) { border-top: 1px solid var(--line); border-left: 0; }
       .metric:nth-child(4) { border-top: 1px solid var(--line); } .metric strong { font-size: 21px; }
-      .series-controls { margin-right: 18px; margin-left: 18px; } .series-hint { width: 100%; margin-left: 0; }
+      .series-controls { margin-right: 18px; margin-left: 18px; }
       .chart-wrap { padding: 14px 8px 12px; }
+      .performance-charts.has-position-history { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      #performance-chart text { font-size: 23px; }
+      .performance-inspect dl + dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
       .position-legend { margin: 12px 18px; gap: 7px 13px; }
       .position-table-wrap { padding: 0 18px; }
       .position-table, .position-table tbody { display: block; }
@@ -268,8 +282,26 @@
         <div class="metric"><span>最大回撤</span><strong class="negative" id="max-drawdown">—</strong><small id="drawdown-range">—</small></div>
         <div class="metric"><span>当前回撤</span><strong id="current-drawdown">—</strong><small>相对区间内前高</small></div>
       </div>
-      <div class="series-controls" id="series-controls"><span class="series-controls-label">叠加底层资产</span><div class="asset-toggles" id="asset-toggles"></div><span class="series-hint">上方为累计收益 · 下方为回撤</span></div>
-      <div class="chart-wrap"><div class="chart-legend"><span class="legend-item"><span class="legend-line"></span>模型累计收益</span><span class="legend-item"><span class="legend-area"></span>回撤</span></div><svg id="performance-chart" viewBox="0 0 1000 390" role="img" aria-label="模型累计收益与回撤曲线"></svg></div>
+      <div class="series-controls" id="series-controls"><span class="series-controls-label">叠加底层资产</span><div class="asset-toggles" id="asset-toggles"></div></div>
+      <div class="chart-wrap">
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-line"></span>模型累计收益</span>
+          <span class="legend-item" id="drawdown-legend"><span class="legend-area"></span>回撤</span>
+          <div class="horizon-tabs" id="performance-views" role="group" aria-label="净值下方图表" hidden>
+            <button type="button" data-performance-view="positions" aria-pressed="true" class="active">仓位</button>
+            <button type="button" data-performance-view="drawdown" aria-pressed="false">回撤</button>
+          </div>
+        </div>
+        <div class="performance-charts" id="performance-charts">
+          <svg id="performance-chart" viewBox="0 0 1000 390" role="img" aria-label="模型累计收益与回撤曲线"></svg>
+          <aside class="performance-inspect" id="performance-inspect" aria-label="同日模型快照" hidden>
+            <time id="performance-inspect-date"></time>
+            <dl><div><dt>累计收益</dt><dd id="performance-inspect-return"></dd></div>
+            <div><dt>回撤</dt><dd id="performance-inspect-drawdown"></dd></div></dl>
+            <dl id="performance-inspect-positions"></dl>
+          </aside>
+        </div>
+      </div>
     </section>
 
     <details><summary>运行证据与快照命令</summary><div class="evidence-grid">
@@ -290,7 +322,7 @@
       const signed = (value, suffix = "") => `${Number(value) >= 0 ? "+" : ""}${Number(value).toFixed(2)}${suffix}`;
       const money = (value) => `¥${Number(value).toLocaleString("zh-CN", {minimumFractionDigits:2, maximumFractionDigits:2})}`;
       const stateNames = { growth: "成长", value: "价值", neutral: "中性" };
-      const assetColors = { cni_growth: "#3f6aa5", cni_value: "#c26d3a", nasdaq: "#7356a8", china_bond_composite: "#607d8b", gold: "#a48728" };
+      const assetColors = { cni_growth: "#3f6aa5", cni_value: "#c26d3a", nasdaq: "#7356a8", gold: "#a48728", china_bond_composite: "#607d8b" };
       const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
       function render(data, calendar) {
         const rev = data.authority.revision === 14 ? data.rev14 : null;
@@ -425,6 +457,12 @@
         const activeAssets = new Set();
         const calendarWindows = data.performance.window_basis === "calendar_anniversary";
         let activeHorizon = calendarWindows ? "3Y" : "ALL";
+        let performanceView = "positions";
+        let inspectedDate = null;
+        const chart = $("performance-chart");
+        const viewButtons = document.querySelectorAll("[data-performance-view]");
+        const positionAssets = Object.entries(assetColors);
+        const positionLabels = new Map(data.allocation.items.map(item => [item.asset, item.label]));
         const horizonButtons = document.querySelectorAll("[data-horizon]");
         horizonButtons.forEach(button => {
           button.hidden = !calendarWindows && button.dataset.horizon !== "ALL";
@@ -445,6 +483,18 @@
             return series.map(point => ({...point, returnPct: (Number(point.index) / base - 1) * 100}));
           };
           const points = toReturns(w.points), last = points.at(-1);
+          const hasPositions = Boolean(last.position_pct);
+          const showPositions = hasPositions && performanceView === "positions";
+          $("performance-views").hidden = !hasPositions;
+          $("performance-inspect").hidden = !hasPositions;
+          $("performance-charts").classList.toggle("has-position-history", hasPositions);
+          $("drawdown-legend").hidden = showPositions;
+          set("performance-title", showPositions ? "模型净值与仓位" : "模型净值与回撤");
+          viewButtons.forEach(button => {
+            const selected = button.dataset.performanceView === performanceView;
+            button.classList.toggle("active", selected);
+            button.setAttribute("aria-pressed", String(selected));
+          });
           const elapsedDays = (Date.parse(w.end_date) - Date.parse(w.start_date)) / 86_400_000;
           const annualized = elapsedDays > 0 ? (Math.pow(1 + last.returnPct / 100, 365.25 / elapsedDays) - 1) * 100 : NaN;
           set("annualized-return", Number.isFinite(annualized) ? pct(annualized) : "—");
@@ -452,7 +502,7 @@
           set("drawdown-range", `${w.max_drawdown_peak_date} → ${w.max_drawdown_trough_date}`); set("current-drawdown", pct(w.current_drawdown_pct));
           const visibleAssets = Object.keys(performanceAssets).filter(asset => activeAssets.has(asset));
           const assetWindows = visibleAssets.map(asset => ({ asset, points: toReturns(performanceAssets[asset].horizons[horizon].points) }));
-          const W=1000,L=68,R=22,T=20,NB=238,DT=278,DB=352;
+          const W=1000,L=68,R=22,T=20,NB=showPositions?212:238,DT=showPositions?246:278,DB=352;
           const values=[...points.map(p=>p.returnPct),...assetWindows.flatMap(series=>series.points.map(p=>p.returnPct))];
           const drawdowns=[...points.map(p=>Number(p.drawdown_pct)),...assetWindows.flatMap(series=>series.points.map(p=>Number(p.drawdown_pct)))];
           const lo=Math.min(...values), hi=Math.max(...values), pad=Math.max((hi-lo)*.08,1), nlo=lo-pad, nhi=hi+pad, minDD=Math.min(...drawdowns,-1);
@@ -464,10 +514,72 @@
           const ids=[0,Math.floor((points.length-1)/2),points.length-1], xTicks=ids.map(i=>`<text x="${x(points[i],i)}" y="382" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#7b877f" font-size="11">${esc(points[i].date)}</text>`).join("");
           const assetDrawdowns=assetWindows.map(series=>`<path d="${linePath(series.points,x,yDD)}" fill="none" stroke="${assetColors[series.asset]}" stroke-width="1.45" stroke-dasharray="5 4" opacity=".78"/>`).join("");
           const assetReturns=assetWindows.map(series=>`<path data-return-series="${esc(series.asset)}" d="${linePath(series.points,x,yReturn)}" fill="none" stroke="${assetColors[series.asset]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".84"/>`).join("");
-          $("performance-chart").innerHTML=`${yTicks}<line data-return-baseline x1="${L}" y1="${zeroY}" x2="${W-R}" y2="${zeroY}" stroke="#789285" stroke-dasharray="4 4"/><text x="${L-12}" y="${zeroY+4}" text-anchor="end" fill="#506d5f" font-size="11">0%</text><line x1="${L}" y1="${DT}" x2="${W-R}" y2="${DT}" stroke="#dfe5df"/><path d="${area}" fill="rgba(164,69,60,.16)"/>${assetDrawdowns}<path d="${dd}" fill="none" stroke="#a4453c" stroke-width="1.5"/>${assetReturns}<path data-return-series="model" d="${modelReturn}" fill="none" stroke="#176b52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x(last,points.length-1)}" cy="${yReturn(last)}" r="4.5" fill="#176b52" stroke="#fff" stroke-width="2"/><text x="${L-12}" y="${DT+4}" text-anchor="end" fill="#7b877f" font-size="11">0%</text><text x="${L-12}" y="${DB+4}" text-anchor="end" fill="#a4453c" font-size="11">${minDD.toFixed(0)}%</text>${xTicks}`;
-          $("performance-chart").setAttribute("aria-label", visibleAssets.length ? `模型及已选 ${visibleAssets.map(asset=>performanceAssets[asset].label).join("、")} 的累计收益与回撤曲线` : "模型累计收益与回撤曲线");
+          const drawdownPlot = `<line x1="${L}" y1="${DT}" x2="${W-R}" y2="${DT}" stroke="#dfe5df"/><path d="${area}" fill="rgba(164,69,60,.16)"/>${assetDrawdowns}<path d="${dd}" fill="none" stroke="#a4453c" stroke-width="1.5"/><text x="${L-12}" y="${DT+4}" text-anchor="end" fill="#7b877f" font-size="11">0%</text><text x="${L-12}" y="${DB+4}" text-anchor="end" fill="#a4453c" font-size="11">${minDD.toFixed(0)}%</text>`;
+          let lowerPlot = drawdownPlot;
+          if (showPositions) {
+            const first = points.findIndex(point => point.position_pct);
+            const invested = points.slice(first);
+            const yWeight = weight => DB - Math.min(weight, 100) / 100 * (DB - DT);
+            let base = invested.map(() => 0);
+            const layers = positionAssets.map(([asset, color]) => {
+              const top = base.map((weight, i) => weight + invested[i].position_pct[asset]);
+              const upper = top.map((weight, i) => `${x(null, first+i)},${yWeight(weight)}`);
+              const lower = base.map((weight, i) => `${x(null, first+i)},${yWeight(weight)}`).reverse();
+              base = top;
+              return `<polygon data-position-layer="${asset}" points="${upper.concat(lower).join(" ")}" fill="${color}" opacity=".83"/>`;
+            }).join("");
+            const ticks = [0, 50, 100].map(value => {
+              const y = yWeight(value);
+              return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#dfe5df" opacity=".55"/><text x="${L-12}" y="${y+4}" text-anchor="end" fill="#67736c" font-size="11">${value}%</text>`;
+            }).join("");
+            lowerPlot = `<text x="${L}" y="${DT-8}" fill="#606e65" font-size="11">基础资产仓位</text>${layers}${ticks}`;
+          }
+          chart.innerHTML=`${yTicks}<line data-return-baseline x1="${L}" y1="${zeroY}" x2="${W-R}" y2="${zeroY}" stroke="#789285" stroke-dasharray="4 4"/><text x="${L-12}" y="${zeroY+4}" text-anchor="end" fill="#506d5f" font-size="11">0%</text>${lowerPlot}${assetReturns}<path data-return-series="model" d="${modelReturn}" fill="none" stroke="#176b52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${xTicks}<g data-performance-cursor aria-hidden="true"></g>`;
+          chart.setAttribute("aria-label", showPositions ? "模型累计收益与仓位，左右方向键选择日期" : "模型累计收益与回撤");
+          if (!hasPositions) {
+            chart.removeAttribute("tabindex");
+            chart.onpointermove = chart.onpointerdown = chart.onkeydown = null;
+            chart.querySelector("[data-performance-cursor]").innerHTML = `<circle cx="${x(last, points.length-1)}" cy="${yReturn(last)}" r="4.5" fill="#176b52" stroke="#fff" stroke-width="2"/>`;
+            return;
+          }
+          chart.setAttribute("tabindex", "0");
+          let activeIndex = -1;
+          function inspect(index) {
+            if (index === activeIndex) return;
+            activeIndex = index;
+            const point = points[index], cx = x(point, index);
+            inspectedDate = point.date;
+            chart.querySelector("[data-performance-cursor]").innerHTML = `<path d="M${cx},${T}V${NB} M${cx},${DT}V${DB}" stroke="#53675d" stroke-dasharray="5 4" pointer-events="none"/><circle cx="${cx}" cy="${yReturn(point)}" r="5" fill="#176b52" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
+            $("performance-inspect-date").dateTime = point.date;
+            set("performance-inspect-date", point.date);
+            set("performance-inspect-return", pct(point.returnPct));
+            set("performance-inspect-drawdown", pct(point.drawdown_pct));
+            $("performance-inspect-positions").innerHTML = point.position_pct
+              ? positionAssets.map(([asset, color]) => `<div><dt><i class="series-dot" style="--series-color:${color}"></i>${esc(positionLabels.get(asset))}</dt><dd>${pct(point.position_pct[asset])}</dd></div>`).join("")
+              : "<div><dt>仓位</dt><dd>建仓前</dd></div>";
+          }
+          function inspectPointer(event) {
+            const rect = chart.getBoundingClientRect();
+            const chartX = (event.clientX - rect.left) / rect.width * W;
+            const index = Math.round((chartX-L)/(W-L-R)*(points.length-1));
+            inspect(Math.max(0, Math.min(points.length-1, index)));
+          }
+          chart.onpointermove = event => { if (event.pointerType !== "touch") inspectPointer(event); };
+          chart.onpointerdown = inspectPointer;
+          chart.onkeydown = event => {
+            const index = {ArrowLeft: activeIndex-1, ArrowRight: activeIndex+1, Home: 0, End: points.length-1}[event.key];
+            if (index === undefined) return;
+            event.preventDefault();
+            inspect(Math.max(0, Math.min(points.length-1, index)));
+          };
+          const previousIndex = points.findIndex(point => point.date === inspectedDate);
+          inspect(previousIndex < 0 ? points.length-1 : previousIndex);
         }
-        horizonButtons.forEach(button=>button.onclick=()=>{horizonButtons.forEach(item=>item.classList.remove("active"));button.classList.add("active");activeHorizon=button.dataset.horizon;renderPerformance(activeHorizon)});
+        horizonButtons.forEach(button=>button.onclick=()=>{horizonButtons.forEach(item=>item.classList.remove("active"));button.classList.add("active");activeHorizon=button.dataset.horizon;inspectedDate=null;renderPerformance(activeHorizon)});
+        viewButtons.forEach(button => button.onclick = () => {
+          performanceView = button.dataset.performanceView;
+          renderPerformance(activeHorizon);
+        });
         document.querySelectorAll("[data-asset]").forEach(button=>button.addEventListener("click",()=>{const asset=button.dataset.asset;if(activeAssets.has(asset)){activeAssets.delete(asset)}else{activeAssets.add(asset)}button.classList.toggle("active",activeAssets.has(asset));button.setAttribute("aria-pressed",String(activeAssets.has(asset)));renderPerformance(activeHorizon)}));
         renderPerformance(activeHorizon);
 

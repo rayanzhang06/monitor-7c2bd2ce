@@ -56,6 +56,24 @@ def validate_display(snapshot):
     for key, horizon in snapshot['performance']['horizons'].items():
         if horizon['end_date'] != freshness['data_end'] or len(horizon['points']) < 2:
             raise ValueError('inconsistent model chart dates')
+        invested = False
+        for point in horizon['points']:
+            weights = point.get('position_pct')
+            if weights is None:
+                if invested:
+                    raise ValueError('position history is missing after first model position')
+                continue
+            if set(weights) != ASSETS or any(
+                type(value) not in (float, int) or not math.isfinite(value) or not 0 <= value <= 100
+                for value in weights.values()
+            ) or abs(sum(weights.values()) - 100) > .01:
+                raise ValueError('invalid model position history')
+            invested = True
+        if invested and any(
+            abs(horizon['points'][-1]['position_pct'][asset] - row['model_position_pct']) > .01
+            for asset, row in snapshot['rev14']['weights'].items()
+        ):
+            raise ValueError('position history ends at a different model allocation')
         for asset in snapshot['performance']['assets'].values():
             if [p['date'] for p in asset['horizons'][key]['points']] != [p['date'] for p in horizon['points']]:
                 raise ValueError('asset overlay dates do not match model')
