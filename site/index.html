@@ -502,7 +502,7 @@
           set("drawdown-range", `${w.max_drawdown_peak_date} → ${w.max_drawdown_trough_date}`); set("current-drawdown", pct(w.current_drawdown_pct));
           const visibleAssets = Object.keys(performanceAssets).filter(asset => activeAssets.has(asset));
           const assetWindows = visibleAssets.map(asset => ({ asset, points: toReturns(performanceAssets[asset].horizons[horizon].points) }));
-          const W=1000,L=68,R=22,T=20,NB=showPositions?212:238,DT=showPositions?246:278,DB=352;
+          const W=1000,L=68,R=22,T=20,NB=238,DT=266,DB=352;
           const values=[...points.map(p=>p.returnPct),...assetWindows.flatMap(series=>series.points.map(p=>p.returnPct))];
           const drawdowns=[...points.map(p=>Number(p.drawdown_pct)),...assetWindows.flatMap(series=>series.points.map(p=>Number(p.drawdown_pct)))];
           const lo=Math.min(...values), hi=Math.max(...values), pad=Math.max((hi-lo)*.08,1), nlo=lo-pad, nhi=hi+pad, minDD=Math.min(...drawdowns,-1);
