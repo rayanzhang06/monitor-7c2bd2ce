@@ -20,6 +20,29 @@ class PublicationTests(unittest.TestCase):
     def test_actual_publication_is_valid(self):
         validator.validate(self.snapshot, self.calendar, self.now)
 
+    def test_historical_account_update_preserves_verified_model(self):
+        previous = copy.deepcopy(self.snapshot)
+        previous.pop('account_publication', None)
+        candidate = copy.deepcopy(previous)
+        candidate['account_publication'] = {
+            'mode': 'historical_observation', 'published_at': datetime.now().astimezone().isoformat(),
+        }
+        candidate['account']['status'] = 'stale'
+        candidate['account']['max_abs_deviation_pct'] = None
+        for row in candidate['account']['rows']:
+            row.update(model_amount=None, model_weight_pct=None, deviation_pp=None)
+        validation_time = validator.validation_time(candidate, previous)
+        self.assertEqual(validation_time, self.now)
+        validator.validate(candidate, self.calendar, validation_time)
+
+        wrong_model = copy.deepcopy(candidate)
+        wrong_model['authority']['run_id'] = 'changed'
+        with self.assertRaisesRegex(ValueError, 'changed the published model'):
+            validator.validation_time(wrong_model, previous)
+        candidate['account']['status'] = 'current'
+        with self.assertRaisesRegex(ValueError, 'must be a historical observation'):
+            validator.validation_time(candidate, previous)
+
     def test_authority_failure_is_rejected(self):
         self.snapshot['authority']['status'] = 'failed'
         with self.assertRaisesRegex(ValueError, 'authority'):

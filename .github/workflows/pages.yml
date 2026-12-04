@@ -33,8 +33,9 @@ jobs:
         run: |
           if [[ "$PREVIOUS_COMMIT" =~ ^[0-9a-f]{40}$ ]] &&
              git cat-file -e "$PREVIOUS_COMMIT^{commit}" 2>/dev/null &&
-             git diff --quiet "$PREVIOUS_COMMIT" HEAD -- site/snapshot.json site/calendar.json; then
-            python3 validate.py --retained-data
+             git diff --quiet "$PREVIOUS_COMMIT" HEAD -- site/calendar.json; then
+            git show "$PREVIOUS_COMMIT:site/snapshot.json" > "$RUNNER_TEMP/previous-monitor-snapshot.json"
+            python3 validate.py --previous-snapshot "$RUNNER_TEMP/previous-monitor-snapshot.json"
           else
             python3 validate.py
           fi

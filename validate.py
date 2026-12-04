@@ -82,9 +82,43 @@ def validate(snapshot, calendar, now=None):
     return snapshot
 
 
+def validation_time(snapshot, previous, now=None):
+    """Retain the verified model when publishing display-only historical holdings."""
+    if previous is None:
+        return None
+    original_time = datetime.fromisoformat(previous['publication']['published_at'])
+    if snapshot == previous:
+        return original_time
+    account_publication = snapshot.get('account_publication')
+    if not account_publication:
+        return None
+    account_keys = {'account', 'account_publication', 'visibility'}
+    if {k: v for k, v in snapshot.items() if k not in account_keys} != {
+        k: v for k, v in previous.items() if k not in account_keys
+    }:
+        raise ValueError('account-only update changed the published model')
+    account = snapshot.get('account') or {}
+    if (
+        set(account_publication) != {'mode', 'published_at'}
+        or account_publication['mode'] != 'historical_observation'
+        or snapshot.get('visibility') != 'account_overlay'
+        or account.get('status') != 'stale'
+        or account.get('confirmation_status') != 'unconfirmed'
+    ):
+        raise ValueError('account-only update must be a historical observation')
+    observed_at = datetime.fromisoformat(account['observed_at'])
+    published_at = datetime.fromisoformat(account_publication['published_at'])
+    now = now or datetime.now(timezone.utc)
+    if observed_at.tzinfo is None or published_at.tzinfo is None or not (
+        observed_at <= published_at <= now and original_time <= published_at
+    ):
+        raise ValueError('account-only update has an invalid observation or publication time')
+    return original_time
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--retained-data', action='store_true', help='Check already-published, byte-identical data at its original publication time.')
+    parser.add_argument('--previous-snapshot', type=Path, help='Verify any retained model against the preceding published snapshot.')
     args = parser.parse_args()
     site = Path(__file__).resolve().parent / 'site'
     expected = {'index.html', 'snapshot.json', 'calendar.json', 'freshness.js', '.nojekyll'}
@@ -100,8 +134,8 @@ def main():
         raise ValueError('old backend dependency')
     snapshot = json.loads((site / 'snapshot.json').read_text())
     calendar = json.loads((site / 'calendar.json').read_text())
-    original_time = datetime.fromisoformat(snapshot['publication']['published_at']) if args.retained_data else None
-    validate(snapshot, calendar, original_time)
+    previous = json.loads(args.previous_snapshot.read_text()) if args.previous_snapshot else None
+    validate(snapshot, calendar, validation_time(snapshot, previous))
     print(json.dumps({'status':'passed', 'mode':snapshot['publication']['mode'], 'data_end':snapshot['freshness']['data_end']}))
 
 
