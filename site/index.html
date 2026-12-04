@@ -259,17 +259,17 @@
 
     <section class="panel performance-panel" aria-labelledby="performance-title">
       <div class="panel-head">
-        <div><div class="eyebrow">路径与代价</div><h2 id="performance-title">模型净值与回撤</h2><p>净值统一归一到区间起点 100；可按需叠加底层资产，纵轴随当前展示自动缩放。</p></div>
+        <div><div class="eyebrow">路径与代价</div><h2 id="performance-title">模型净值与回撤</h2><p>累计收益从所选区间首日的 0% 开始，可叠加底层资产。</p></div>
         <div class="horizon-tabs" role="group" aria-label="净值区间"><button type="button" data-horizon="1Y">1 年</button><button type="button" class="active" data-horizon="3Y">3 年</button><button type="button" data-horizon="ALL">全部</button></div>
       </div>
       <div class="metric-row">
         <div class="metric"><span>区间收益</span><strong id="period-return">—</strong><small id="period-range">—</small></div>
+        <div class="metric"><span>年化收益率</span><strong id="annualized-return">—</strong><small>按区间实际天数复利折算</small></div>
         <div class="metric"><span>最大回撤</span><strong class="negative" id="max-drawdown">—</strong><small id="drawdown-range">—</small></div>
         <div class="metric"><span>当前回撤</span><strong id="current-drawdown">—</strong><small>相对区间内前高</small></div>
-        <div class="metric"><span>当前模型指数</span><strong id="range-index">—</strong><small>区间起点 = 100</small></div>
       </div>
-      <div class="series-controls" id="series-controls"><span class="series-controls-label">叠加底层资产</span><div class="asset-toggles" id="asset-toggles"></div><span class="series-hint">上方实线为净值 · 下方虚线为回撤 · 默认隐藏</span></div>
-      <div class="chart-wrap"><div class="chart-legend"><span class="legend-item"><span class="legend-line"></span>模型净值</span><span class="legend-item"><span class="legend-area"></span>回撤</span></div><svg id="performance-chart" viewBox="0 0 1000 390" role="img" aria-label="模型净值与回撤曲线"></svg></div>
+      <div class="series-controls" id="series-controls"><span class="series-controls-label">叠加底层资产</span><div class="asset-toggles" id="asset-toggles"></div><span class="series-hint">上方为累计收益 · 下方为回撤</span></div>
+      <div class="chart-wrap"><div class="chart-legend"><span class="legend-item"><span class="legend-line"></span>模型累计收益</span><span class="legend-item"><span class="legend-area"></span>回撤</span></div><svg id="performance-chart" viewBox="0 0 1000 390" role="img" aria-label="模型累计收益与回撤曲线"></svg></div>
     </section>
 
     <details><summary>运行证据与快照命令</summary><div class="evidence-grid">
@@ -427,27 +427,36 @@
         $("series-controls").hidden = !Object.keys(performanceAssets).length;
         $("asset-toggles").innerHTML = Object.entries(performanceAssets).map(([asset, metadata]) => {
           const color = assetColors[asset] || "#607d8b";
-          return `<button type="button" class="series-toggle" data-asset="${esc(asset)}" aria-pressed="false" style="--series-color:${color}" title="显示或隐藏 ${esc(metadata.label)} 的净值与回撤"><span class="series-dot"></span>${esc(metadata.label)}</button>`;
+          return `<button type="button" class="series-toggle" data-asset="${esc(asset)}" aria-pressed="false" style="--series-color:${color}" title="显示或隐藏 ${esc(metadata.label)} 的累计收益与回撤"><span class="series-dot"></span>${esc(metadata.label)}</button>`;
         }).join("");
         function renderPerformance(horizon) {
-          const w = data.performance.horizons[horizon], points = w.points, last = points.at(-1);
+          const w = data.performance.horizons[horizon];
+          const toReturns = series => {
+            const base = Number(series[0].index);
+            return series.map(point => ({...point, returnPct: (Number(point.index) / base - 1) * 100}));
+          };
+          const points = toReturns(w.points), last = points.at(-1);
+          const elapsedDays = (Date.parse(w.end_date) - Date.parse(w.start_date)) / 86_400_000;
+          const annualized = elapsedDays > 0 ? (Math.pow(1 + last.returnPct / 100, 365.25 / elapsedDays) - 1) * 100 : NaN;
+          set("annualized-return", Number.isFinite(annualized) ? pct(annualized) : "—");
           set("period-return", pct(w.return_pct)); set("period-range", `${w.start_date} → ${w.end_date}`); set("max-drawdown", pct(w.max_drawdown_pct));
-          set("drawdown-range", `${w.max_drawdown_peak_date} → ${w.max_drawdown_trough_date}`); set("current-drawdown", pct(w.current_drawdown_pct)); set("range-index", Number(last.index).toFixed(2));
+          set("drawdown-range", `${w.max_drawdown_peak_date} → ${w.max_drawdown_trough_date}`); set("current-drawdown", pct(w.current_drawdown_pct));
           const visibleAssets = Object.keys(performanceAssets).filter(asset => activeAssets.has(asset));
-          const assetWindows = visibleAssets.map(asset => ({ asset, points: performanceAssets[asset].horizons[horizon].points }));
+          const assetWindows = visibleAssets.map(asset => ({ asset, points: toReturns(performanceAssets[asset].horizons[horizon].points) }));
           const W=1000,L=68,R=22,T=20,NB=238,DT=278,DB=352;
-          const values=[...points.map(p=>Number(p.index)),...assetWindows.flatMap(series=>series.points.map(p=>Number(p.index)))];
+          const values=[...points.map(p=>p.returnPct),...assetWindows.flatMap(series=>series.points.map(p=>p.returnPct))];
           const drawdowns=[...points.map(p=>Number(p.drawdown_pct)),...assetWindows.flatMap(series=>series.points.map(p=>Number(p.drawdown_pct)))];
           const lo=Math.min(...values), hi=Math.max(...values), pad=Math.max((hi-lo)*.08,1), nlo=lo-pad, nhi=hi+pad, minDD=Math.min(...drawdowns,-1);
-          const x=(_p,i)=>L+i/Math.max(points.length-1,1)*(W-L-R), yNav=p=>NB-(Number(p.index)-nlo)/(nhi-nlo)*(NB-T), yDD=p=>DT+Number(p.drawdown_pct)/minDD*(DB-DT);
-          const nav=linePath(points,x,yNav), dd=linePath(points,x,yDD), area=`${dd} L${x(last,points.length-1)},${DT} L${x(points[0],0)},${DT} Z`;
-          const navDigits=(nhi-nlo)<10?1:0;
-          const yTicks=[0,.33,.66,1].map(r=>{const v=nhi-r*(nhi-nlo),y=T+r*(NB-T);return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e5eae5"/><text x="${L-12}" y="${y+4}" text-anchor="end" fill="#7b877f" font-size="11">${v.toFixed(navDigits)}</text>`}).join("");
+          const x=(_p,i)=>L+i/Math.max(points.length-1,1)*(W-L-R), yReturn=p=>NB-(p.returnPct-nlo)/(nhi-nlo)*(NB-T), yDD=p=>DT+Number(p.drawdown_pct)/minDD*(DB-DT);
+          const modelReturn=linePath(points,x,yReturn), dd=linePath(points,x,yDD), area=`${dd} L${x(last,points.length-1)},${DT} L${x(points[0],0)},${DT} Z`;
+          const returnDigits=(nhi-nlo)<10?1:0;
+          const zeroY = yReturn({returnPct: 0});
+          const yTicks=[0,.33,.66,1].map(r=>{const v=nhi-r*(nhi-nlo),y=T+r*(NB-T);if (Math.abs(y-zeroY)<12) return "";return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e5eae5"/><text x="${L-12}" y="${y+4}" text-anchor="end" fill="#7b877f" font-size="11">${pct(v, returnDigits)}</text>`}).join("");
           const ids=[0,Math.floor((points.length-1)/2),points.length-1], xTicks=ids.map(i=>`<text x="${x(points[i],i)}" y="382" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#7b877f" font-size="11">${esc(points[i].date)}</text>`).join("");
           const assetDrawdowns=assetWindows.map(series=>`<path d="${linePath(series.points,x,yDD)}" fill="none" stroke="${assetColors[series.asset]}" stroke-width="1.45" stroke-dasharray="5 4" opacity=".78"/>`).join("");
-          const assetNavs=assetWindows.map(series=>`<path d="${linePath(series.points,x,yNav)}" fill="none" stroke="${assetColors[series.asset]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".84"/>`).join("");
-          $("performance-chart").innerHTML=`${yTicks}<line x1="${L}" y1="${DT}" x2="${W-R}" y2="${DT}" stroke="#dfe5df"/><path d="${area}" fill="rgba(164,69,60,.16)"/>${assetDrawdowns}<path d="${dd}" fill="none" stroke="#a4453c" stroke-width="1.5"/>${assetNavs}<path d="${nav}" fill="none" stroke="#176b52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x(last,points.length-1)}" cy="${yNav(last)}" r="4.5" fill="#176b52" stroke="#fff" stroke-width="2"/><text x="${L-12}" y="${DT+4}" text-anchor="end" fill="#7b877f" font-size="11">0%</text><text x="${L-12}" y="${DB+4}" text-anchor="end" fill="#a4453c" font-size="11">${minDD.toFixed(0)}%</text>${xTicks}`;
-          $("performance-chart").setAttribute("aria-label", visibleAssets.length ? `模型及已选 ${visibleAssets.map(asset=>performanceAssets[asset].label).join("、")} 的净值与回撤曲线` : "模型净值与回撤曲线");
+          const assetReturns=assetWindows.map(series=>`<path data-return-series="${esc(series.asset)}" d="${linePath(series.points,x,yReturn)}" fill="none" stroke="${assetColors[series.asset]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".84"/>`).join("");
+          $("performance-chart").innerHTML=`${yTicks}<line data-return-baseline x1="${L}" y1="${zeroY}" x2="${W-R}" y2="${zeroY}" stroke="#789285" stroke-dasharray="4 4"/><text x="${L-12}" y="${zeroY+4}" text-anchor="end" fill="#506d5f" font-size="11">0%</text><line x1="${L}" y1="${DT}" x2="${W-R}" y2="${DT}" stroke="#dfe5df"/><path d="${area}" fill="rgba(164,69,60,.16)"/>${assetDrawdowns}<path d="${dd}" fill="none" stroke="#a4453c" stroke-width="1.5"/>${assetReturns}<path data-return-series="model" d="${modelReturn}" fill="none" stroke="#176b52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x(last,points.length-1)}" cy="${yReturn(last)}" r="4.5" fill="#176b52" stroke="#fff" stroke-width="2"/><text x="${L-12}" y="${DT+4}" text-anchor="end" fill="#7b877f" font-size="11">0%</text><text x="${L-12}" y="${DB+4}" text-anchor="end" fill="#a4453c" font-size="11">${minDD.toFixed(0)}%</text>${xTicks}`;
+          $("performance-chart").setAttribute("aria-label", visibleAssets.length ? `模型及已选 ${visibleAssets.map(asset=>performanceAssets[asset].label).join("、")} 的累计收益与回撤曲线` : "模型累计收益与回撤曲线");
         }
         document.querySelectorAll("[data-horizon]").forEach(button=>button.onclick=()=>{document.querySelectorAll("[data-horizon]").forEach(item=>item.classList.remove("active"));button.classList.add("active");activeHorizon=button.dataset.horizon;renderPerformance(activeHorizon)});
         document.querySelectorAll("[data-asset]").forEach(button=>button.addEventListener("click",()=>{const asset=button.dataset.asset;if(activeAssets.has(asset)){activeAssets.delete(asset)}else{activeAssets.add(asset)}button.classList.toggle("active",activeAssets.has(asset));button.setAttribute("aria-pressed",String(activeAssets.has(asset)));renderPerformance(activeHorizon)}));
