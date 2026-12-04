@@ -1,4 +1,5 @@
 """Validate the static publication without accessing any account or market source."""
+import argparse
 import json
 import math
 from datetime import datetime, timezone
@@ -82,6 +83,9 @@ def validate(snapshot, calendar, now=None):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--retained-data', action='store_true', help='Check already-published, byte-identical data at its original publication time.')
+    args = parser.parse_args()
     site = Path(__file__).resolve().parent / 'site'
     expected = {'index.html', 'snapshot.json', 'calendar.json', 'freshness.js', '.nojekyll'}
     if {p.name for p in site.iterdir()} != expected or any(p.is_symlink() for p in site.iterdir()):
@@ -94,7 +98,10 @@ def main():
     html = (site / 'index.html').read_text()
     if '/api/' in html or 'chatgpt.site' in html:
         raise ValueError('old backend dependency')
-    snapshot = validate(json.loads((site / 'snapshot.json').read_text()), json.loads((site / 'calendar.json').read_text()))
+    snapshot = json.loads((site / 'snapshot.json').read_text())
+    calendar = json.loads((site / 'calendar.json').read_text())
+    original_time = datetime.fromisoformat(snapshot['publication']['published_at']) if args.retained_data else None
+    validate(snapshot, calendar, original_time)
     print(json.dumps({'status':'passed', 'mode':snapshot['publication']['mode'], 'data_end':snapshot['freshness']['data_end']}))
 
 

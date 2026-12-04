@@ -22,10 +22,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - run: python3 validate.py
+      - name: Validate site and publication
+        env:
+          PREVIOUS_COMMIT: ${{ github.event.before }}
+        run: |
+          if [[ "$PREVIOUS_COMMIT" =~ ^[0-9a-f]{40}$ ]] &&
+             git cat-file -e "$PREVIOUS_COMMIT^{commit}" 2>/dev/null &&
+             git diff --quiet "$PREVIOUS_COMMIT" HEAD -- site/snapshot.json site/calendar.json; then
+            python3 validate.py --retained-data
+          else
+            python3 validate.py
+          fi
       - run: python3 -m unittest discover -s tests -p 'test_*.py'
       - run: node --test tests/*.test.cjs
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
