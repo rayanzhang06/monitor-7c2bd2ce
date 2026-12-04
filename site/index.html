@@ -296,17 +296,20 @@
         const rev = data.authority.revision === 14 ? data.rev14 : null;
         const execution = rev?.execution;
         const freshness = window.assessFreshness(data, calendar);
-        const isFresh = freshness.modelFresh;
+        const historicalModel = data.freshness.status === "historical";
+        const isFresh = freshness.modelFresh && !historicalModel;
         const account = data.account;
         const accountCurrent = isFresh && freshness.accountFresh && account?.confirmation_status === "unconfirmed";
         const historical = Boolean(account && !accountCurrent);
         const accountRows = new Map((account?.rows || []).map(row => [row.asset, row]));
         set("release-label", `Rev${data.authority.revision} ／ NautilusTrader`);
-        set("freshness-status", isFresh ? "生产快照已校验" : freshness.modelOnSchedule ? "待下次模型更新" : "历史快照");
+        set("freshness-status", historicalModel ? "Rev14 历史快照" : isFresh ? "生产快照已校验" : freshness.modelOnSchedule ? "待下次模型更新" : "历史快照");
         set("data-end", data.freshness.data_end);
         set("freshness-detail", "模型行情截至 · XSHG");
         fatal.hidden = isFresh;
-        fatal.textContent = isFresh ? "" : `模型截至 ${data.freshness.data_end}，最近完成交易日为 ${freshness.required || "待核验"}。`;
+        fatal.textContent = isFresh ? "" : historicalModel
+          ? `正在查看经校验的 Rev14 历史快照，模型截至 ${data.freshness.data_end}。最近完成交易日为 ${freshness.required || "待核验"}。`
+          : `模型截至 ${data.freshness.data_end}，最近完成交易日为 ${freshness.required || "待核验"}。`;
         $("sleeve-list").closest("section").hidden = !rev;
         $("execution-title").closest("section").hidden = !rev;
         set("b0-title", rev ? "风格切换" : "历史风格切换");
@@ -478,7 +481,23 @@
           if (data.authority?.status !== "passed" || !data.freshness?.data_end ||
               !calendar.closes?.length || !data.performance?.horizons || !data.allocation?.items ||
               (data.authority.revision === 14 && !data.rev14?.weights)) throw new Error("快照验证失败");
-          render(data, calendar);
+          let displayedData = data;
+          if (data.authority.revision < 14) {
+            try {
+              const response = await fetch(`rev14-history.json?v=${stamp}`, {cache: "no-store"});
+              if (response.ok) {
+                const history = await response.json();
+                if (history.authority?.status === "passed" && history.authority.revision === 14 &&
+                    history.freshness?.status === "historical" && history.rev14?.weights &&
+                    history.freshness.data_end > data.freshness.data_end) {
+                  displayedData = {...history, account: data.account};
+                }
+              }
+            } catch {
+              // Keep the independently published snapshot when the separate preview is unavailable.
+            }
+          }
+          render(displayedData, calendar);
           displayed = true;
           set("refresh-feedback", "已加载已发布数据");
         } catch {

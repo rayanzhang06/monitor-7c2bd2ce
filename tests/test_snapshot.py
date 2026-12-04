@@ -20,6 +20,16 @@ class PublicationTests(unittest.TestCase):
     def test_actual_publication_is_valid(self):
         validator.validate(self.snapshot, self.calendar, self.now)
 
+    def test_rev14_history_is_a_separate_model_only_preview(self):
+        history = json.loads((ROOT / 'site/rev14-history.json').read_text())
+        validator.validate_history(history)
+        with self.assertRaisesRegex(ValueError, 'original freshness gate'):
+            validator.validate(history, self.calendar)
+        bad = copy.deepcopy(history)
+        bad['freshness']['status'] = 'passed'
+        with self.assertRaisesRegex(ValueError, 'separate historical Rev14'):
+            validator.validate_history(bad)
+
     def test_historical_account_update_preserves_verified_model(self):
         previous = copy.deepcopy(self.snapshot)
         previous.pop('account_publication', None)

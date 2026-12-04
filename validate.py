@@ -11,8 +11,7 @@ FORBIDDEN = ('/Users/', '/private/', 'tzzb.10jqka.com.cn', 'Ii8kkCY', 'Bearer ',
              'dispatch_token', 'client_secret', 'run_manifest_path')
 
 
-def validate(snapshot, calendar, now=None):
-    now = now or datetime.now(timezone.utc)
+def validate_display(snapshot):
     encoded = json.dumps(snapshot, ensure_ascii=False, allow_nan=False)
     if any(value in encoded for value in FORBIDDEN):
         raise ValueError('private metadata in snapshot')
@@ -24,8 +23,6 @@ def validate(snapshot, calendar, now=None):
     ) or not authority.get('run_id'):
         raise ValueError('authority failed')
     freshness = snapshot['freshness']
-    if freshness['data_end'] != freshness['required_session']:
-        raise ValueError('snapshot did not pass original freshness gate')
     account = snapshot['account']
     if account is None:
         if snapshot.get('visibility') != 'model_only':
@@ -62,6 +59,32 @@ def validate(snapshot, calendar, now=None):
         for asset in snapshot['performance']['assets'].values():
             if [p['date'] for p in asset['horizons'][key]['points']] != [p['date'] for p in horizon['points']]:
                 raise ValueError('asset overlay dates do not match model')
+
+
+def validate_history(snapshot):
+    validate_display(snapshot)
+    fresh = snapshot['freshness']
+    if (
+        snapshot['authority']['revision'] != 14
+        or not snapshot.get('rev14', {}).get('weights')
+        or snapshot['visibility'] != 'model_only'
+        or snapshot['account'] is not None
+        or 'publication' in snapshot
+        or 'account_publication' in snapshot
+        or fresh['status'] != 'historical'
+        or fresh['data_end'] != fresh['effective_session']
+        or not fresh['data_end'] < fresh['required_session']
+    ):
+        raise ValueError('separate historical Rev14 preview required')
+
+
+def validate(snapshot, calendar, now=None):
+    validate_display(snapshot)
+    now = now or datetime.now(timezone.utc)
+    freshness = snapshot['freshness']
+    if freshness['data_end'] != freshness['required_session']:
+        raise ValueError('snapshot did not pass original freshness gate')
+    account = snapshot['account']
     publication = snapshot['publication']
     if publication['mode'] not in ('daily', 'migration'):
         raise ValueError('unknown publication mode')
@@ -121,7 +144,7 @@ def main():
     parser.add_argument('--previous-snapshot', type=Path, help='Verify any retained model against the preceding published snapshot.')
     args = parser.parse_args()
     site = Path(__file__).resolve().parent / 'site'
-    expected = {'index.html', 'snapshot.json', 'calendar.json', 'freshness.js', '.nojekyll'}
+    expected = {'index.html', 'snapshot.json', 'calendar.json', 'freshness.js', '.nojekyll', 'rev14-history.json'}
     if {p.name for p in site.iterdir()} != expected or any(p.is_symlink() for p in site.iterdir()):
         raise ValueError('unexpected public file')
     for path in site.iterdir():
@@ -136,6 +159,7 @@ def main():
     calendar = json.loads((site / 'calendar.json').read_text())
     previous = json.loads(args.previous_snapshot.read_text()) if args.previous_snapshot else None
     validate(snapshot, calendar, validation_time(snapshot, previous))
+    validate_history(json.loads((site / 'rev14-history.json').read_text()))
     print(json.dumps({'status':'passed', 'mode':snapshot['publication']['mode'], 'data_end':snapshot['freshness']['data_end']}))
 
 
