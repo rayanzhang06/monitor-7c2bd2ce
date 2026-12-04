@@ -259,7 +259,7 @@
 
     <section class="panel performance-panel" aria-labelledby="performance-title">
       <div class="panel-head">
-        <div><div class="eyebrow">路径与代价</div><h2 id="performance-title">模型净值与回撤</h2><p>累计收益从所选区间首日的 0% 开始，可叠加底层资产。</p></div>
+        <div><div class="eyebrow">路径与代价</div><h2 id="performance-title">模型净值与回撤</h2><p id="performance-description">累计收益从所选区间首日的 0% 开始。</p></div>
         <div class="horizon-tabs" role="group" aria-label="净值区间"><button type="button" data-horizon="1Y">1 年</button><button type="button" class="active" data-horizon="3Y">3 年</button><button type="button" data-horizon="ALL">全部</button></div>
       </div>
       <div class="metric-row">
@@ -423,7 +423,16 @@
         const linePath = (points, x, y) => points.map((point, index) => `${index ? "L" : "M"}${x(point,index).toFixed(2)},${y(point,index).toFixed(2)}`).join(" ");
         const performanceAssets = data.performance.assets || {};
         const activeAssets = new Set();
-        let activeHorizon = "3Y";
+        const calendarWindows = data.performance.window_basis === "calendar_anniversary";
+        let activeHorizon = calendarWindows ? "3Y" : "ALL";
+        const horizonButtons = document.querySelectorAll("[data-horizon]");
+        horizonButtons.forEach(button => {
+          button.hidden = !calendarWindows && button.dataset.horizon !== "ALL";
+          button.classList.toggle("active", button.dataset.horizon === activeHorizon);
+        });
+        set("performance-description", calendarWindows
+          ? "1 年与 3 年按日历周年计算，休市时取前一交易日。累计收益从 0% 开始。"
+          : "累计收益从可用历史首日的 0% 开始。");
         $("series-controls").hidden = !Object.keys(performanceAssets).length;
         $("asset-toggles").innerHTML = Object.entries(performanceAssets).map(([asset, metadata]) => {
           const color = assetColors[asset] || "#607d8b";
@@ -458,7 +467,7 @@
           $("performance-chart").innerHTML=`${yTicks}<line data-return-baseline x1="${L}" y1="${zeroY}" x2="${W-R}" y2="${zeroY}" stroke="#789285" stroke-dasharray="4 4"/><text x="${L-12}" y="${zeroY+4}" text-anchor="end" fill="#506d5f" font-size="11">0%</text><line x1="${L}" y1="${DT}" x2="${W-R}" y2="${DT}" stroke="#dfe5df"/><path d="${area}" fill="rgba(164,69,60,.16)"/>${assetDrawdowns}<path d="${dd}" fill="none" stroke="#a4453c" stroke-width="1.5"/>${assetReturns}<path data-return-series="model" d="${modelReturn}" fill="none" stroke="#176b52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x(last,points.length-1)}" cy="${yReturn(last)}" r="4.5" fill="#176b52" stroke="#fff" stroke-width="2"/><text x="${L-12}" y="${DT+4}" text-anchor="end" fill="#7b877f" font-size="11">0%</text><text x="${L-12}" y="${DB+4}" text-anchor="end" fill="#a4453c" font-size="11">${minDD.toFixed(0)}%</text>${xTicks}`;
           $("performance-chart").setAttribute("aria-label", visibleAssets.length ? `模型及已选 ${visibleAssets.map(asset=>performanceAssets[asset].label).join("、")} 的累计收益与回撤曲线` : "模型累计收益与回撤曲线");
         }
-        document.querySelectorAll("[data-horizon]").forEach(button=>button.onclick=()=>{document.querySelectorAll("[data-horizon]").forEach(item=>item.classList.remove("active"));button.classList.add("active");activeHorizon=button.dataset.horizon;renderPerformance(activeHorizon)});
+        horizonButtons.forEach(button=>button.onclick=()=>{horizonButtons.forEach(item=>item.classList.remove("active"));button.classList.add("active");activeHorizon=button.dataset.horizon;renderPerformance(activeHorizon)});
         document.querySelectorAll("[data-asset]").forEach(button=>button.addEventListener("click",()=>{const asset=button.dataset.asset;if(activeAssets.has(asset)){activeAssets.delete(asset)}else{activeAssets.add(asset)}button.classList.toggle("active",activeAssets.has(asset));button.setAttribute("aria-pressed",String(activeAssets.has(asset)));renderPerformance(activeHorizon)}));
         renderPerformance(activeHorizon);
 
