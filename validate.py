@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -104,36 +105,49 @@ def validate(snapshot, calendar, now=None):
         raise ValueError('snapshot did not pass original freshness gate')
     account = snapshot['account']
     publication = snapshot['publication']
-    if publication['mode'] not in ('daily', 'weekly', 'migration'):
+    mode = publication['mode']
+    if mode not in ('daily', 'weekly', 'weekly_baseline', 'migration'):
         raise ValueError('unknown publication mode')
-    if publication['mode'] == 'migration':
+    if mode == 'migration':
         if publication.get('source_commit') != '1b5f485c3aadf3ee551145dcb4d9999012a2792b':
             raise ValueError('migration must identify the inspected live source')
     else:
         as_of = now
-        if publication['mode'] == 'weekly':
+        if mode == 'weekly':
             as_of = datetime.fromisoformat(publication['published_at'])
             local = as_of.astimezone(timezone(timedelta(hours=8)))
             if local.weekday() != 6 or local.hour < 9 or as_of > now:
                 raise ValueError('weekly publication is outside the Sunday update window')
-            if snapshot.get('rev14', {}).get('target_date') != freshness['data_end']:
-                raise ValueError('weekly target and published model end on different dates')
+        elif mode == 'weekly_baseline':
+            as_of = datetime.fromisoformat(publication['source_published_at'])
+            published = datetime.fromisoformat(publication['published_at'])
+            if (not as_of.tzinfo or not published.tzinfo or not as_of <= published <= now
+                    or re.fullmatch(r'[a-f0-9]{40}', publication['source_commit']) is None
+                    or re.fullmatch(r'[a-f0-9]{64}', publication['source_snapshot_sha256']) is None
+                    or (account and account['status'] != 'stale')):
+                raise ValueError('weekly baseline must retain the archived publication and historical holdings')
         closes = [item for item in calendar['closes'] if datetime.fromisoformat(item['close']) <= as_of]
         if not closes or as_of.date().isoformat() > calendar['valid_until']:
             raise ValueError('calendar unavailable')
         required = closes[-1]['date']
         if freshness['data_end'] != required:
             raise ValueError('snapshot is stale at its publication')
-        if publication['mode'] == 'weekly':
-            start = (local.date() - timedelta(days=6)).isoformat()
-            if required < start:
-                raise ValueError('no XSHG session in the publication week')
+        if mode in ('weekly', 'weekly_baseline'):
+            if snapshot.get('rev14', {}).get('target_date') != required:
+                raise ValueError('weekly target and published model end on different dates')
+            week_end = datetime.fromisoformat(required)
             later = next(item for item in calendar['closes'] if item['date'] > required)
             next_day = datetime.fromisoformat(later['date'])
+            if next_day.isocalendar()[:2] == week_end.isocalendar()[:2]:
+                raise ValueError('publication requires the last XSHG session of the week')
+            if mode == 'weekly' and required < (local.date() - timedelta(days=6)).isoformat():
+                raise ValueError('no XSHG session in the publication week')
             next_sunday = next_day + timedelta(days=6 - next_day.weekday())
-            expected_update = next_sunday.replace(hour=9, tzinfo=local.tzinfo)
+            expected_update = next_sunday.replace(hour=9, tzinfo=timezone(timedelta(hours=8)))
             if datetime.fromisoformat(snapshot['rev14']['next_weekly_update']) != expected_update:
                 raise ValueError('incorrect next weekly update')
+            if mode == 'weekly_baseline' and published >= expected_update:
+                raise ValueError('weekly baseline must be published before the next regular update')
         if account and account['status'] == 'current':
             age = (as_of - datetime.fromisoformat(account['observed_at'])).total_seconds()
             if account['valuation_date'] != required or not 0 <= age <= 86400:

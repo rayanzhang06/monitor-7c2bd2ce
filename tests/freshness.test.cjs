@@ -31,3 +31,10 @@ test('weekly publication retains the same snapshot through trading days', () => 
   assert.equal(assessFreshness(weekly, calendar, new Date('2026-09-25T08:00:00Z')).isFresh, true);
   assert.equal(assessFreshness(weekly, calendar, new Date('2026-09-27T01:00:00Z')).isFresh, false);
 });
+test('the last published week can seed the weekly view without fresh account data', () => {
+  const baseline = {...snapshot, publication:{mode:'weekly_baseline'}, account:{...snapshot.account,status:'stale'},
+    rev14:{target_date:'2026-09-18',next_weekly_update:'2026-09-27T09:00:00+08:00'}};
+  const displayed = assessFreshness(baseline, calendar, new Date('2026-09-23T09:00:00+08:00'));
+  assert.equal(displayed.modelFresh, true);
+  assert.equal(displayed.accountFresh, false);
+});

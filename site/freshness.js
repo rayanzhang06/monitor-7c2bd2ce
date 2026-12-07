@@ -2,7 +2,7 @@
   function assessFreshness(data, calendar, now = new Date()) {
     const today = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
     const available = calendar && today <= calendar.valid_until;
-    if (data.publication?.mode === 'weekly') {
+    if (['weekly', 'weekly_baseline'].includes(data.publication?.mode)) {
       const required = data.rev14?.target_date;
       const next = Date.parse(data.rev14?.next_weekly_update);
       const modelFresh = Boolean(available && required
