@@ -25,3 +25,9 @@ test('T+1 deadline does not expire a successful morning update at market close',
   assert.equal(state.modelFresh, false); // Production authority freshness is NOT relaxed.
   assert.equal(state.modelOverdue, false);
 });
+test('weekly publication retains the same snapshot through trading days', () => {
+  const weekly = {...snapshot, publication:{mode:'weekly'}, account:{...snapshot.account,status:'current'},
+    rev14:{target_date:'2026-09-18',next_weekly_update:'2026-09-27T09:00:00+08:00'}};
+  assert.equal(assessFreshness(weekly, calendar, new Date('2026-09-25T08:00:00Z')).isFresh, true);
+  assert.equal(assessFreshness(weekly, calendar, new Date('2026-09-27T01:00:00Z')).isFresh, false);
+});

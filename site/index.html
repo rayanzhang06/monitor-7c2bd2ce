@@ -114,7 +114,7 @@
     .position-table th, .position-table td { padding: 12px 14px; text-align: left; vertical-align: middle; }
     .position-table thead { color: var(--muted); background: var(--soft); font-size: 11px; }
     .position-table thead th:first-child { width: 21%; }
-    .position-table thead th:last-child { width: 32%; }
+    .position-table thead th:last-child { width: 70%; }
     .position-table tbody tr { border-bottom: 1px solid var(--line); }
     .position-table tbody th small, .trade-value small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 400; }
     .weight-line { display: grid; grid-template-columns: minmax(0,1fr) 64px; align-items: center; gap: 9px; }
@@ -201,7 +201,7 @@
       <div>
         <div class="kicker"><span id="release-label">NautilusTrader</span></div>
         <h1>组合工作台</h1>
-        <p class="subtitle">周度组合目标、模型执行与华宝账户</p>
+        <p class="subtitle">组合信号和华宝持仓每周日更新</p>
       </div>
       <div class="freshness">
         <div class="freshness-line"><span class="dot"></span><span id="freshness-status">正在核验</span></div>
@@ -227,18 +227,18 @@
     <section class="panel position-panel" aria-labelledby="positions-title">
       <div class="panel-head">
         <div>
-          <h2 id="positions-title">理论仓位、实际仓位与建议调仓金额</h2>
+          <h2 id="positions-title">本周目标与华宝仓位</h2>
           <p id="position-sessions">—</p>
         </div>
         <span class="account-status" id="account-status">—</span>
       </div>
       <div class="position-legend">
-        <span><i class="swatch theory"></i>周度理论仓位</span>
+        <span><i class="swatch theory"></i>本周信号目标</span>
         <span><i class="swatch actual"></i><span id="account-legend">华宝实际仓位</span></span>
       </div>
       <div class="position-table-wrap">
         <table class="position-table">
-          <thead><tr><th scope="col">资产</th><th scope="col">仓位权重 · 0–100%</th><th scope="col">建议调仓金额 · 人民币</th></tr></thead>
+          <thead><tr><th scope="col">资产</th><th scope="col">仓位权重 · 0–100%</th></tr></thead>
           <tbody id="position-rows"></tbody>
         </table>
       </div>
@@ -271,7 +271,7 @@
           <div class="gate-labels"><span>0%</span><span id="gate-threshold">—</span></div>
           <p id="gate-copy">—</p>
         </div>
-        <details class="model-weights"><summary>查看模型仓位与信号目标</summary><div id="model-weights"></div></details>
+        <details class="model-weights"><summary>查看本周理论目标与模型仓位</summary><div id="model-weights"></div></details>
       </section>
     </div>
 
@@ -339,20 +339,20 @@
         const rev = data.authority.revision === 14 ? data.rev14 : null;
         const execution = rev?.execution;
         const freshness = window.assessFreshness(data, calendar);
-        const historicalModel = data.freshness.status === "historical";
+        const historicalModel = data.freshness.status === "historical" || data.publication?.mode !== "weekly";
         const isFresh = freshness.modelFresh && !historicalModel;
         const account = data.account;
         const accountCurrent = isFresh && freshness.accountFresh && account?.confirmation_status === "unconfirmed";
         const historical = Boolean(account && !accountCurrent);
         const accountRows = new Map((account?.rows || []).map(row => [row.asset, row]));
         set("release-label", `Rev${data.authority.revision} ／ NautilusTrader`);
-        set("freshness-status", historicalModel ? "Rev14 历史快照" : isFresh ? "生产快照已校验" : freshness.modelOnSchedule ? "待下次模型更新" : "历史快照");
+        set("freshness-status", historicalModel ? "历史快照" : isFresh ? "本周快照已校验" : "等待下一次周更");
         set("data-end", data.freshness.data_end);
-        set("freshness-detail", "模型行情截至 · XSHG");
+        set("freshness-detail", "快照数据日 · XSHG");
         fatal.hidden = isFresh;
         fatal.textContent = isFresh ? "" : historicalModel
-          ? `正在查看经校验的 Rev14 历史快照，模型截至 ${data.freshness.data_end}。最近完成交易日为 ${freshness.required || "待核验"}。`
-          : `模型截至 ${data.freshness.data_end}，最近完成交易日为 ${freshness.required || "待核验"}。`;
+          ? `正在查看截至 ${data.freshness.data_end} 的历史快照。`
+          : `下期周度快照发布前，继续展示截至 ${data.freshness.data_end} 的数据。`;
         $("sleeve-list").closest("section").hidden = !rev;
         $("execution-title").closest("section").hidden = !rev;
         set("b0-title", rev ? "风格切换" : "历史风格切换");
@@ -396,7 +396,7 @@
         const accountDate = account?.valuation_date;
         const positionsDate = rev?.target_date || data.b0.series.at(-1)?.date;
         set("position-sessions", [
-          positionsDate ? `周度理论 ${positionsDate}` : "周度理论",
+          positionsDate ? `周末交易日 ${positionsDate}` : "周末交易日",
           accountDate ? `华宝估值 ${accountDate} · ${historical ? "历史持仓" : "未确认"}` : "华宝持仓待更新",
         ].join(" · "));
         set("account-status", accountCurrent ? "持仓观察 · 未确认" : accountDate ? "历史持仓 · 未确认" : "暂无账户数据");
@@ -410,13 +410,12 @@
         };
         const allocations = data.allocation.items;
         $("position-rows").innerHTML = allocations.map(item => {
-          const theory = rev?.weights[item.asset]?.theoretical_pct ?? item.weekly_target_pct;
+          const target = rev?.weights[item.asset]?.signal_target_pct ?? item.weight_pct;
           const actual = accountRows.get(item.asset);
           const details = actual ? [actual.etf_name, money(actual.actual_amount)].filter(Boolean).map(esc).join(" · ") : "";
           return `<tr><th scope="row">${esc(item.label)}${details ? `<small>${details}</small>` : ""}</th>
-            <td>${weightBar(theory, "theory", "周度理论仓位")}
-              ${weightBar(actual?.actual_weight_pct, "actual", "华宝实际仓位")}</td>
-            <td class="missing">—</td></tr>`;
+            <td>${weightBar(target, "theory", "本周信号目标")}
+              ${weightBar(actual?.actual_weight_pct, "actual", "华宝实际仓位")}</td></tr>`;
         }).join("");
         const dateTime = value => value && Number.isFinite(Date.parse(value))
           ? new Intl.DateTimeFormat("zh-CN", {timeZone: "Asia/Singapore", month: "numeric", day: "numeric",
@@ -427,17 +426,17 @@
         set("account-note", historical
           ? `历史持仓仅供查看，暂停仓位偏差和调仓判断。${timing ? ` ${timing}` : ""}`
           : accountCurrent
-            ? "华宝实际仓位来自同日未确认观察。确认持仓后可在本地工作台查看建议调仓金额。"
+            ? "华宝仓位为本周发布时采集的持仓观察。确认持仓后可在本地工作台查看建议金额。"
             : "实际仓位等待持仓观察。建议调仓金额在本地工作台查看。");
         $("account-cash").hidden = !account;
         if (account) set("account-cash",
           `资产合计 ${money(account.total_value)} · 现金 ${money(account.cash_amount)} · 非策略持仓 ${money(account.non_strategy_amount)}`);
 
         if (rev) {
-        $("model-weights").innerHTML = `<table><thead><tr><th scope="col">资产</th><th scope="col">模型持仓</th>
+        $("model-weights").innerHTML = `<table><thead><tr><th scope="col">资产</th><th scope="col">本周理论目标</th><th scope="col">模型持仓</th>
           <th scope="col">信号目标</th></tr></thead><tbody>${allocations.map(item => {
             const model = rev.weights[item.asset];
-            return `<tr><th scope="row">${esc(item.label)}</th><td>${pct(model.model_position_pct)}</td><td>${pct(model.signal_target_pct)}</td></tr>`;
+            return `<tr><th scope="row">${esc(item.label)}</th><td>${pct(model.theoretical_pct)}</td><td>${pct(model.model_position_pct)}</td><td>${pct(model.signal_target_pct)}</td></tr>`;
           }).join("")}</tbody></table>`;
 
         const gateReasons = {

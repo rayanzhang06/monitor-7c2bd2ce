@@ -2,7 +2,7 @@
 import argparse
 import json
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ASSETS = {'cni_growth', 'cni_value', 'nasdaq', 'china_bond_composite', 'gold'}
@@ -104,20 +104,38 @@ def validate(snapshot, calendar, now=None):
         raise ValueError('snapshot did not pass original freshness gate')
     account = snapshot['account']
     publication = snapshot['publication']
-    if publication['mode'] not in ('daily', 'migration'):
+    if publication['mode'] not in ('daily', 'weekly', 'migration'):
         raise ValueError('unknown publication mode')
     if publication['mode'] == 'migration':
         if publication.get('source_commit') != '1b5f485c3aadf3ee551145dcb4d9999012a2792b':
             raise ValueError('migration must identify the inspected live source')
     else:
-        closes = [item for item in calendar['closes'] if datetime.fromisoformat(item['close']) <= now]
-        if not closes or now.date().isoformat() > calendar['valid_until']:
+        as_of = now
+        if publication['mode'] == 'weekly':
+            as_of = datetime.fromisoformat(publication['published_at'])
+            local = as_of.astimezone(timezone(timedelta(hours=8)))
+            if local.weekday() != 6 or local.hour < 9 or as_of > now:
+                raise ValueError('weekly publication is outside the Sunday update window')
+            if snapshot.get('rev14', {}).get('target_date') != freshness['data_end']:
+                raise ValueError('weekly target and published model end on different dates')
+        closes = [item for item in calendar['closes'] if datetime.fromisoformat(item['close']) <= as_of]
+        if not closes or as_of.date().isoformat() > calendar['valid_until']:
             raise ValueError('calendar unavailable')
         required = closes[-1]['date']
         if freshness['data_end'] != required:
-            raise ValueError('daily snapshot is stale')
+            raise ValueError('snapshot is stale at its publication')
+        if publication['mode'] == 'weekly':
+            start = (local.date() - timedelta(days=6)).isoformat()
+            if required < start:
+                raise ValueError('no XSHG session in the publication week')
+            later = next(item for item in calendar['closes'] if item['date'] > required)
+            next_day = datetime.fromisoformat(later['date'])
+            next_sunday = next_day + timedelta(days=6 - next_day.weekday())
+            expected_update = next_sunday.replace(hour=9, tzinfo=local.tzinfo)
+            if datetime.fromisoformat(snapshot['rev14']['next_weekly_update']) != expected_update:
+                raise ValueError('incorrect next weekly update')
         if account and account['status'] == 'current':
-            age = (now - datetime.fromisoformat(account['observed_at'])).total_seconds()
+            age = (as_of - datetime.fromisoformat(account['observed_at'])).total_seconds()
             if account['valuation_date'] != required or not 0 <= age <= 86400:
                 raise ValueError('current holding is stale')
     return snapshot

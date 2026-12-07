@@ -2,6 +2,15 @@
   function assessFreshness(data, calendar, now = new Date()) {
     const today = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
     const available = calendar && today <= calendar.valid_until;
+    if (data.publication?.mode === 'weekly') {
+      const required = data.rev14?.target_date;
+      const next = Date.parse(data.rev14?.next_weekly_update);
+      const modelFresh = Boolean(available && required
+        && now.getTime() < next && data.authority?.status === 'passed'
+        && data.freshness?.data_end === required);
+      const accountFresh = modelFresh && data.account?.status === 'current' && data.account.valuation_date === required;
+      return {required, modelFresh, accountFresh, modelOnSchedule:modelFresh, isFresh:modelFresh && accountFresh};
+    }
     const completed = available ? calendar.closes.filter(item => Date.parse(item.close) <= now.getTime()) : [];
     const required = completed.at(-1)?.date || null;
     const captureAge = now.getTime() - Date.parse(data.account?.observed_at || '');
