@@ -436,7 +436,7 @@
         const timing = [account?.observed_at && `读取 ${dateTime(account.observed_at)}`,
           account?.source_uploaded_at && `源同步 ${dateTime(account.source_uploaded_at)}`].filter(Boolean).join(" · ");
         set("account-note", historical
-          ? `历史持仓按原估值日展示。实际买卖金额可在本地组合工作台的已确认账户计划中查看。${timing ? ` ${timing}` : ""}`
+          ? `历史持仓按原估值日展示。本地组合工作台在计划有效期内显示已确认的买卖金额。${timing ? ` ${timing}` : ""}`
           : accountCurrent
             ? "华宝仓位为本周发布时采集的持仓观察。确认持仓后可在本地工作台查看建议金额。"
             : "实际仓位等待持仓观察。建议调仓金额在本地工作台查看。");
