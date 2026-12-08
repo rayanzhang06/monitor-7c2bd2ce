@@ -113,8 +113,8 @@
     .position-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
     .position-table th, .position-table td { padding: 12px 14px; text-align: left; vertical-align: middle; }
     .position-table thead { color: var(--muted); background: var(--soft); font-size: 11px; }
-    .position-table thead th:first-child { width: 21%; }
-    .position-table thead th:last-child { width: 70%; }
+    .position-table thead th:first-child { width: 24%; }
+    .position-table thead th:last-child { width: 25%; }
     .position-table tbody tr { border-bottom: 1px solid var(--line); }
     .position-table tbody th small, .trade-value small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 400; }
     .weight-line { display: grid; grid-template-columns: minmax(0,1fr) 64px; align-items: center; gap: 9px; }
@@ -122,6 +122,8 @@
     .weight-line strong { text-align: right; font-variant-numeric: tabular-nums; }
     .weight-track { height: 7px; overflow: hidden; border-radius: 2px; background: repeating-linear-gradient(to right, #edf1ed 0, #edf1ed calc(25% - 1px), #dce4de calc(25% - 1px), #dce4de 25%); }
     .weight-track > span { display: block; height: 100%; border-radius: 2px; }
+    .position-table .holding-amount { text-align: right; font-variant-numeric: tabular-nums; }
+    .holding-amount-label { display: none; }
     .trade-value { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; margin-bottom: 5px; font-variant-numeric: tabular-nums; }
     .trade-value strong[data-side="BUY"] { color: var(--buy); }
     .trade-value strong[data-side="SELL"] { color: var(--sell); }
@@ -186,6 +188,8 @@
       .position-table tbody tr { display: grid; grid-template-columns: minmax(0,1fr); padding: 9px 0; }
       .position-table tbody th, .position-table td { padding: 4px 0; }
       .position-table tbody th { display: flex; align-items: baseline; gap: 8px; }
+      .position-table .holding-amount { display: flex; justify-content: space-between; gap: 8px; }
+      .holding-amount-label { display: inline; color: var(--muted); }
       .position-footer { padding-right: 18px; padding-left: 18px; }
       .sleeves { grid-template-columns: 1fr; padding: 12px 18px 14px; }
       .sleeve, .sleeve + .sleeve { border-left: 0; padding: 10px 0; }
@@ -214,7 +218,7 @@
     <div id="snapshot-content" hidden>
     <section class="decision-strip" aria-labelledby="decision-title">
       <div class="decision-main">
-        <div class="eyebrow">模型执行</div>
+        <div class="eyebrow">周度调仓信号</div>
         <h2 id="decision-title">载入中</h2>
         <p id="decision-copy">正在读取经过权威校验的生产快照。</p>
       </div>
@@ -227,7 +231,7 @@
     <section class="panel position-panel" aria-labelledby="positions-title">
       <div class="panel-head">
         <div>
-          <h2 id="positions-title">本周目标与华宝仓位</h2>
+          <h2 id="positions-title">华宝持仓与模型目标</h2>
           <p id="position-sessions">—</p>
         </div>
         <span class="account-status" id="account-status">—</span>
@@ -238,7 +242,7 @@
       </div>
       <div class="position-table-wrap">
         <table class="position-table">
-          <thead><tr><th scope="col">资产</th><th scope="col">仓位权重 · 0–100%</th></tr></thead>
+          <thead><tr><th scope="col">资产</th><th scope="col">仓位权重</th><th scope="col" id="holding-amount-heading" class="holding-amount">华宝持仓市值</th></tr></thead>
           <tbody id="position-rows"></tbody>
         </table>
       </div>
@@ -346,12 +350,18 @@
         const accountCurrent = isFresh && freshness.accountFresh && account?.confirmation_status === "unconfirmed";
         const historical = Boolean(account && !accountCurrent);
         const accountRows = new Map((account?.rows || []).map(row => [row.asset, row]));
+        const dateTime = value => value && Number.isFinite(Date.parse(value))
+          ? new Intl.DateTimeFormat("zh-CN", {timeZone: "Asia/Singapore", month: "numeric", day: "numeric",
+            hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date(value))
+          : "";
         set("release-label", `Rev${data.authority.revision} ／ NautilusTrader`);
         set("freshness-status", historicalModel ? "历史快照" : isFresh ? (weeklyBaseline ? "周更切换快照" : "本周快照已校验") : "等待下一次周更");
         set("data-end", data.freshness.data_end);
-        set("freshness-detail", "快照数据日 · XSHG");
-        fatal.hidden = isFresh;
-        fatal.textContent = isFresh ? "" : historicalModel
+        set("freshness-detail", "周度数据截至 · XSHG");
+        fatal.hidden = isFresh && !weeklyBaseline;
+        fatal.textContent = isFresh && weeklyBaseline
+          ? `最近一个完整交易周截至 ${data.freshness.data_end}。下次周更 ${dateTime(rev.next_weekly_update)}（新加坡时间）。`
+          : isFresh ? "" : historicalModel
           ? `正在查看截至 ${data.freshness.data_end} 的历史快照。`
           : `下期周度快照发布前，继续展示截至 ${data.freshness.data_end} 的数据。`;
         $("sleeve-list").closest("section").hidden = !rev;
@@ -362,12 +372,12 @@
         if (rev) {
         set("target-date", rev.target_date);
         set("last-fill", execution.last_fill_session || "暂无");
-        set("decision-title", isFresh
-          ? (execution.pending_session ? "模型待成交" : "模型维持仓位")
-          : (execution.pending_session ? "当期模型待成交" : "当期模型维持仓位"));
+        set("decision-title", execution.pending_session ? "模型调仓待成交" : "模型维持仓位");
         set("decision-copy", execution.pending_session
           ? `模型订单由 ${execution.decision_date} 的周度决策生成，按规则在 ${execution.pending_session} 收盘执行。`
-          : `最近一次周度执行评估为 ${execution.decision_date}。快照内无待成交模型订单。`);
+          : execution.reason === "execution_filter_hold"
+            ? `${execution.decision_date} 周度评估的单边资金转移量为 ${pct(execution.transfer_pct)}，低于 ${pct(execution.threshold_pct, 0)} 门槛。`
+            : `${execution.decision_date} 完成周度评估，模型维持仓位。`);
         set("execution-detail", execution.pending_session ? `下一批次 ${execution.pending_session}` : "当前无待成交批次");
 
         const shares = {
@@ -401,7 +411,10 @@
           accountDate ? `华宝估值 ${accountDate} · ${historical ? "历史持仓" : "未确认"}` : "华宝持仓待更新",
         ].join(" · "));
         set("account-status", accountCurrent ? "持仓观察 · 未确认" : accountDate ? "历史持仓 · 未确认" : "暂无账户数据");
-        set("account-legend", historical ? "华宝历史仓位" : "华宝实际仓位");
+        const accountWeightLabel = historical ? "华宝历史仓位" : "华宝实际仓位";
+        const holdingAmountLabel = historical ? "华宝历史持仓市值" : "华宝持仓市值";
+        set("account-legend", accountWeightLabel);
+        set("holding-amount-heading", holdingAmountLabel);
 
         const width = value => Math.min(100, Math.max(0, Number(value)));
         const weightBar = (value, type, label) => {
@@ -413,19 +426,17 @@
         $("position-rows").innerHTML = allocations.map(item => {
           const target = rev?.weights[item.asset]?.signal_target_pct ?? item.weight_pct;
           const actual = accountRows.get(item.asset);
-          const details = actual ? [actual.etf_name, money(actual.actual_amount)].filter(Boolean).map(esc).join(" · ") : "";
+          const details = actual?.etf_name ? esc(actual.etf_name) : "";
+          const amount = actual?.actual_amount == null ? "—" : money(actual.actual_amount);
           return `<tr><th scope="row">${esc(item.label)}${details ? `<small>${details}</small>` : ""}</th>
             <td>${weightBar(target, "theory", "本周信号目标")}
-              ${weightBar(actual?.actual_weight_pct, "actual", "华宝实际仓位")}</td></tr>`;
+              ${weightBar(actual?.actual_weight_pct, "actual", accountWeightLabel)}</td>
+            <td class="holding-amount"><span class="holding-amount-label">${holdingAmountLabel}</span><strong>${amount}</strong></td></tr>`;
         }).join("");
-        const dateTime = value => value && Number.isFinite(Date.parse(value))
-          ? new Intl.DateTimeFormat("zh-CN", {timeZone: "Asia/Singapore", month: "numeric", day: "numeric",
-            hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date(value))
-          : "";
         const timing = [account?.observed_at && `读取 ${dateTime(account.observed_at)}`,
           account?.source_uploaded_at && `源同步 ${dateTime(account.source_uploaded_at)}`].filter(Boolean).join(" · ");
         set("account-note", historical
-          ? `历史持仓仅供查看，暂停仓位偏差和调仓判断。${timing ? ` ${timing}` : ""}`
+          ? `历史持仓按原估值日展示。实际买卖金额可在本地组合工作台的已确认账户计划中查看。${timing ? ` ${timing}` : ""}`
           : accountCurrent
             ? "华宝仓位为本周发布时采集的持仓观察。确认持仓后可在本地工作台查看建议金额。"
             : "实际仓位等待持仓观察。建议调仓金额在本地工作台查看。");
