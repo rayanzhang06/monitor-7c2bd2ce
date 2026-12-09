@@ -349,6 +349,8 @@
         const account = data.account;
         const accountCurrent = isFresh && freshness.accountFresh && account?.confirmation_status === "unconfirmed";
         const historical = Boolean(account && !accountCurrent);
+        const newerAccount = Boolean(account && account.valuation_date > data.freshness.data_end
+          && data.account_publication?.mode === "historical_observation");
         const accountRows = new Map((account?.rows || []).map(row => [row.asset, row]));
         const dateTime = value => value && Number.isFinite(Date.parse(value))
           ? new Intl.DateTimeFormat("zh-CN", {timeZone: "Asia/Singapore", month: "numeric", day: "numeric",
@@ -408,11 +410,11 @@
         const positionsDate = rev?.target_date || data.b0.series.at(-1)?.date;
         set("position-sessions", [
           positionsDate ? `周末交易日 ${positionsDate}` : "周末交易日",
-          accountDate ? `华宝估值 ${accountDate} · ${historical ? "历史持仓" : "未确认"}` : "华宝持仓待更新",
+          accountDate ? `华宝估值 ${accountDate} · ${historical && !newerAccount ? "历史持仓" : "未确认"}` : "华宝持仓待更新",
         ].join(" · "));
-        set("account-status", accountCurrent ? "持仓观察 · 未确认" : accountDate ? "历史持仓 · 未确认" : "暂无账户数据");
-        const accountWeightLabel = historical ? "华宝历史仓位" : "华宝实际仓位";
-        const holdingAmountLabel = historical ? "华宝历史持仓市值" : "华宝持仓市值";
+        set("account-status", accountCurrent || newerAccount ? "持仓观察 · 未确认" : accountDate ? "历史持仓 · 未确认" : "暂无账户数据");
+        const accountWeightLabel = historical && !newerAccount ? "华宝历史仓位" : "华宝实际仓位";
+        const holdingAmountLabel = historical && !newerAccount ? "华宝历史持仓市值" : "华宝持仓市值";
         set("account-legend", accountWeightLabel);
         set("holding-amount-heading", holdingAmountLabel);
 
@@ -435,7 +437,9 @@
         }).join("");
         const timing = [account?.observed_at && `读取 ${dateTime(account.observed_at)}`,
           account?.source_uploaded_at && `源同步 ${dateTime(account.source_uploaded_at)}`].filter(Boolean).join(" · ");
-        set("account-note", historical
+        set("account-note", newerAccount
+          ? `持仓取自最近一次账本读取，估值日按最近完成交易日标记。账户观察与周度模型日期不同。${timing ? ` ${timing}` : ""}`
+          : historical
           ? `历史持仓按原估值日展示。本地组合工作台在计划有效期内显示已确认的买卖金额。${timing ? ` ${timing}` : ""}`
           : accountCurrent
             ? "华宝仓位为本周发布时采集的持仓观察。确认持仓后可在本地工作台查看建议金额。"
