@@ -440,10 +440,10 @@
         set("account-note", newerAccount
           ? `持仓取自最近一次账本读取，估值日按最近完成交易日标记。账户观察与周度模型日期不同。${timing ? ` ${timing}` : ""}`
           : historical
-          ? `历史持仓按原估值日展示。本地组合工作台在计划有效期内显示已确认的买卖金额。${timing ? ` ${timing}` : ""}`
+          ? `历史持仓按原估值日展示。${timing ? ` ${timing}` : ""}`
           : accountCurrent
-            ? "华宝仓位为本周发布时采集的持仓观察。确认持仓后可在本地工作台查看建议金额。"
-            : "实际仓位等待持仓观察。建议调仓金额在本地工作台查看。");
+            ? "华宝仓位为本周发布时采集的持仓观察。"
+            : "华宝仓位将在取得持仓观察后显示。");
         $("account-cash").hidden = !account;
         if (account) set("account-cash",
           `资产合计 ${money(account.total_value)} · 现金 ${money(account.cash_amount)} · 非策略持仓 ${money(account.non_strategy_amount)}`);
