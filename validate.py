@@ -189,12 +189,46 @@ def validation_time(snapshot, previous, now=None):
     return original_time
 
 
+def validate_rebalance(plan, calendar, *, now=None):
+    now = now or datetime.now(timezone.utc)
+    if set(plan) != {'run_id', 'signal_date', 'holding_date', 'confirmed_at',
+                     'valid_until', 'status', 'rows'}:
+        raise ValueError('unexpected rebalance display fields')
+    if (not re.fullmatch(r'[a-f0-9]{24}', plan['run_id'])
+            or plan['status'] not in ('pending', 'satisfied')
+            or plan['signal_date'] != plan['holding_date']):
+        raise ValueError('invalid rebalance identity or status')
+    signal_date = datetime.fromisoformat(plan['signal_date']).date().isoformat()
+    close = next((entry['close'] for entry in calendar['closes']
+                  if entry['date'] > signal_date), None)
+    declared_end = datetime.fromisoformat(plan['valid_until'])
+    confirmed = datetime.fromisoformat(plan['confirmed_at'])
+    if (confirmed.tzinfo is None or declared_end.tzinfo is None
+            or not confirmed < declared_end or confirmed > now
+            or (close is not None and
+                any(entry['date'] == signal_date for entry in calendar['closes']) and
+                declared_end != datetime.fromisoformat(close))):
+        raise ValueError('invalid rebalance confirmation or expiry')
+    rows = plan['rows']
+    if len(rows) != len(ASSETS) or {row['asset'] for row in rows} != ASSETS:
+        raise ValueError('complete rebalance display required')
+    if any(set(row) != {'asset', 'amount'}
+           or type(row['amount']) not in (int, float)
+           or not math.isfinite(row['amount']) for row in rows):
+        raise ValueError('invalid rebalance display amounts')
+    if any(row['amount'] for row in rows) != (plan['status'] == 'pending'):
+        raise ValueError('rebalance display amounts do not match status')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--previous-snapshot', type=Path, help='Verify any retained model against the preceding published snapshot.')
     args = parser.parse_args()
     site = Path(__file__).resolve().parent / 'site'
     expected = {'index.html', 'snapshot.json', 'calendar.json', 'freshness.js', '.nojekyll', 'rev14-history.json'}
+    rebalance_path = site / 'pending-rebalance.json'
+    if rebalance_path.exists():
+        expected.add(rebalance_path.name)
     if {p.name for p in site.iterdir()} != expected or any(p.is_symlink() for p in site.iterdir()):
         raise ValueError('unexpected public file')
     for path in site.iterdir():
@@ -209,6 +243,8 @@ def main():
     calendar = json.loads((site / 'calendar.json').read_text())
     previous = json.loads(args.previous_snapshot.read_text()) if args.previous_snapshot else None
     validate(snapshot, calendar, validation_time(snapshot, previous))
+    if rebalance_path.is_file():
+        validate_rebalance(json.loads(rebalance_path.read_text()), calendar)
     validate_history(json.loads((site / 'rev14-history.json').read_text()))
     print(json.dumps({'status':'passed', 'mode':snapshot['publication']['mode'], 'data_end':snapshot['freshness']['data_end']}))
 

@@ -252,6 +252,19 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="rebalance-title">
+      <div class="panel-head">
+        <div><h2 id="rebalance-title">待调仓金额</h2><p id="rebalance-note">正在读取账户计划</p></div>
+        <span class="account-status" id="rebalance-status">—</span>
+      </div>
+      <div class="position-table-wrap" id="rebalance-table" hidden>
+        <table class="position-table">
+          <thead><tr><th scope="col">资产</th><th scope="col">方向</th><th scope="col" class="holding-amount">金额</th></tr></thead>
+          <tbody id="rebalance-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="panel sleeve-panel" aria-labelledby="sleeves-title">
       <div class="panel-head">
         <div><h2 id="sleeves-title">三组风险预算</h2><p id="sleeve-date">—</p></div>
@@ -335,6 +348,10 @@
       const pct = (value, digits = 2) => `${Number(value).toFixed(digits)}%`;
       const signed = (value, suffix = "") => `${Number(value) >= 0 ? "+" : ""}${Number(value).toFixed(2)}${suffix}`;
       const money = (value) => `¥${Number(value).toLocaleString("zh-CN", {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+      const dateTime = value => value && Number.isFinite(Date.parse(value))
+        ? new Intl.DateTimeFormat("zh-CN", {timeZone: "Asia/Singapore", month: "numeric", day: "numeric",
+          hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date(value))
+        : "";
       const stateNames = { growth: "成长", value: "价值", neutral: "中性" };
       const assetColors = { cni_growth: "#3f6aa5", cni_value: "#c26d3a", nasdaq: "#7356a8", gold: "#a48728", china_bond_composite: "#607d8b" };
       const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
@@ -352,10 +369,6 @@
         const newerAccount = Boolean(account && account.valuation_date > data.freshness.data_end
           && data.account_publication?.mode === "historical_observation");
         const accountRows = new Map((account?.rows || []).map(row => [row.asset, row]));
-        const dateTime = value => value && Number.isFinite(Date.parse(value))
-          ? new Intl.DateTimeFormat("zh-CN", {timeZone: "Asia/Singapore", month: "numeric", day: "numeric",
-            hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date(value))
-          : "";
         set("release-label", `Rev${data.authority.revision} ／ NautilusTrader`);
         set("freshness-status", historicalModel ? "历史快照" : isFresh ? (weeklyBaseline ? "周更切换快照" : "本周快照已校验") : "等待下一次周更");
         set("data-end", data.freshness.data_end);
@@ -639,6 +652,33 @@
         } renderB0();
       }
 
+      let rebalanceExpiry;
+      function renderRebalance(plan, snapshot) {
+        clearTimeout(rebalanceExpiry);
+        const state = window.rebalanceState(plan, snapshot);
+        const names = {missing:"暂无计划", pending:"待执行", satisfied:"无需调仓",
+          expired:"已过有效期", model_changed:"信号已失配", holding_changed:"持仓需重新确认"};
+        set("rebalance-status", names[state]);
+        $("rebalance-table").hidden = !plan;
+        if (!plan) {
+          set("rebalance-note", "确认持仓并生成账户计划后显示金额。");
+          $("rebalance-rows").innerHTML = "";
+          return;
+        }
+        const past = ["expired", "model_changed", "holding_changed"].includes(state);
+        set("rebalance-note", `计划持仓日 ${plan.holding_date} · 有效至 ${dateTime(plan.valid_until)}（新加坡时间）${past ? " · 原计划仅供查阅" : ""}`);
+        const assetLabels = new Map(snapshot.allocation.items.map(row => [row.asset, row.label]));
+        $("rebalance-rows").innerHTML = plan.rows.map(row => {
+          const side = row.amount > 0 ? "买入" : row.amount < 0 ? "卖出" : "无需交易";
+          return `<tr><th scope="row">${esc(assetLabels.get(row.asset) || row.asset)}</th><td>${side}</td>
+            <td class="holding-amount"><span class="holding-amount-label">金额</span><strong>${money(Math.abs(row.amount))}</strong></td></tr>`;
+        }).join("");
+        if (state === "pending" || state === "satisfied") {
+          rebalanceExpiry = setTimeout(() => renderRebalance(plan, snapshot),
+            Math.max(1, Date.parse(plan.valid_until) - Date.now()));
+        }
+      }
+
       let loading = false;
       let displayed = false;
       async function reload() {
@@ -647,6 +687,8 @@
         $("manual-refresh").disabled = true;
         try {
           const stamp = Date.now();
+          const rebalance = fetch(`pending-rebalance.json?v=${stamp}`, {cache: "no-store"})
+            .then(response => response.ok ? response.json() : null).catch(() => null);
           const responses = await Promise.all(["snapshot.json", "calendar.json"].map(name =>
             fetch(`${name}?v=${stamp}`, {cache: "no-store"})));
           if (responses.some(response => !response.ok)) throw new Error("数据暂不可用");
@@ -671,6 +713,7 @@
             }
           }
           render(displayedData, calendar);
+          renderRebalance(await rebalance, displayedData);
           displayed = true;
           set("refresh-feedback", "已加载已发布数据");
         } catch {

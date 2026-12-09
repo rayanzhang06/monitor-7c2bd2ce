@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { assessFreshness } = require('../site/freshness.js');
+const { assessFreshness, rebalanceState } = require('../site/freshness.js');
 const calendar = { valid_until: '2026-09-30', closes: [
   { date: '2026-09-17', close: '2026-09-17T07:00:00Z' },
   { date: '2026-09-18', close: '2026-09-18T07:00:00Z' },
@@ -37,4 +37,17 @@ test('the last published week can seed the weekly view without fresh account dat
   const displayed = assessFreshness(baseline, calendar, new Date('2026-09-23T09:00:00+08:00'));
   assert.equal(displayed.modelFresh, true);
   assert.equal(displayed.accountFresh, false);
+});
+
+test('rebalance status distinguishes active, expired and superseded plans', () => {
+  const plan = {run_id:'week-1',signal_date:'2026-09-18',holding_date:'2026-09-18',status:'pending',
+    confirmed_at:'2026-09-20T01:00:00Z',valid_until:'2026-09-21T07:00:00Z'};
+  const published = {authority:{run_id:'week-1'},freshness:{status:'passed',data_end:'2026-09-18'},
+    publication:{mode:'weekly'},account:{valuation_date:'2026-09-18',observed_at:'2026-09-20T00:55:00Z'}};
+  const now = new Date('2026-09-21T06:59:59Z');
+  assert.equal(rebalanceState(plan, published, now), 'pending');
+  assert.equal(rebalanceState(plan, published, new Date(plan.valid_until)), 'expired');
+  assert.equal(rebalanceState(plan, {...published, authority:{run_id:'week-2'}}, now), 'model_changed');
+  assert.equal(rebalanceState(plan, {...published, account:{...published.account,
+    observed_at:'2026-09-20T02:00:00Z'}}, now), 'holding_changed');
 });

@@ -26,6 +26,18 @@
     return {required, due, modelFresh, accountFresh, modelOnSchedule,
       modelOverdue:Boolean(due) && !modelOnSchedule, isFresh:modelFresh && accountFresh};
   }
+  function rebalanceState(plan, snapshot, now = new Date()) {
+    if (!plan) return 'missing';
+    const expires = Date.parse(plan.valid_until);
+    if (!Number.isFinite(expires) || now.getTime() >= expires) return 'expired';
+    if (plan.run_id !== snapshot.authority?.run_id || plan.signal_date !== snapshot.freshness?.data_end
+        || snapshot.freshness?.status !== 'passed' || snapshot.publication?.mode !== 'weekly') return 'model_changed';
+    const account = snapshot.account;
+    if ((account?.valuation_date && account.valuation_date > plan.holding_date)
+        || Date.parse(account?.observed_at) > Date.parse(plan.confirmed_at)) return 'holding_changed';
+    return plan.status === 'pending' ? 'pending' : 'satisfied';
+  }
   root.assessFreshness = assessFreshness;
-  if (typeof module !== 'undefined') module.exports = {assessFreshness};
+  root.rebalanceState = rebalanceState;
+  if (typeof module !== 'undefined') module.exports = {assessFreshness, rebalanceState};
 })(typeof window === 'undefined' ? globalThis : window);
