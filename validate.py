@@ -24,6 +24,21 @@ def validate_display(snapshot):
     ) or not authority.get('run_id'):
         raise ValueError('authority failed')
     freshness = snapshot['freshness']
+    declared = snapshot.get('asset_ids', sorted(ASSETS))
+    if not isinstance(declared, list) or not declared or any(
+        not isinstance(key, str) or not re.fullmatch('[A-Za-z][A-Za-z_0-9]*', key)
+        or key in ('cash', 'non_strategy') for key in declared
+    ):
+        raise ValueError('invalid asset declaration')
+    assets = set(declared)
+    items = snapshot['allocation']['items']
+    if (len(assets) != len(declared) or len(items) != len(assets)
+            or {row['asset'] for row in items} != assets
+            or (authority['revision'] in (12, 13, 14) and assets != ASSETS)):
+        raise ValueError('allocation differs from declared assets')
+    details = snapshot.get('rev14', {})
+    if (details or authority['revision'] == 14) and set(details.get('weights', {})) != assets:
+        raise ValueError('missing strategy weights')
     account = snapshot['account']
     if account is None:
         if snapshot.get('visibility') != 'model_only':
@@ -36,8 +51,8 @@ def validate_display(snapshot):
         if any(account.get(key) is not None for key in ('plan_id', 'plan_status', 'account_action', 'net_trade_amount')):
             raise ValueError('account plan must not be published')
         rows = account['rows']
-        if len(rows) != 5 or {row['asset'] for row in rows} != ASSETS:
-            raise ValueError('complete five-asset display required')
+        if assets != ASSETS or len(rows) != len(assets) or {row['asset'] for row in rows} != ASSETS:
+            raise ValueError('only approved account assets can be displayed')
         for row in rows:
             if any(row.get(key) is not None for key in ('action', 'trade_amount', 'plan_target_amount')):
                 raise ValueError('trade plan in monitor row')
@@ -52,7 +67,7 @@ def validate_display(snapshot):
                 row.get(key) is not None for row in rows for key in ('model_amount', 'model_weight_pct', 'deviation_pp')
             ):
                 raise ValueError('stale holdings must not imply current comparison')
-    if set(snapshot['performance']['assets']) != ASSETS:
+    if set(snapshot['performance']['assets']) != assets:
         raise ValueError('missing overlay asset')
     for key, horizon in snapshot['performance']['horizons'].items():
         if horizon['end_date'] != freshness['data_end'] or len(horizon['points']) < 2:
@@ -64,13 +79,13 @@ def validate_display(snapshot):
                 if invested:
                     raise ValueError('position history is missing after first model position')
                 continue
-            if set(weights) != ASSETS or any(
+            if set(weights) != assets or any(
                 type(value) not in (float, int) or not math.isfinite(value) or not 0 <= value <= 100
                 for value in weights.values()
             ) or abs(sum(weights.values()) - 100) > .01:
                 raise ValueError('invalid model position history')
             invested = True
-        if invested and any(
+        if invested and details and any(
             abs(horizon['points'][-1]['position_pct'][asset] - row['model_position_pct']) > .01
             for asset, row in snapshot['rev14']['weights'].items()
         ):
@@ -133,7 +148,11 @@ def validate(snapshot, calendar, now=None):
         if freshness['data_end'] != required:
             raise ValueError('snapshot is stale at its publication')
         if mode in ('weekly', 'weekly_baseline'):
-            if snapshot.get('rev14', {}).get('target_date') != required:
+            weekly = snapshot.get('weekly') or snapshot.get('rev14', {})
+            if weekly.get('target_date') != required or any(
+                snapshot['rev14'].get(key) != weekly.get(key)
+                for key in ('target_date', 'next_weekly_update') if 'rev14' in snapshot
+            ):
                 raise ValueError('weekly target and published model end on different dates')
             week_end = datetime.fromisoformat(required)
             later = next(item for item in calendar['closes'] if item['date'] > required)
@@ -144,7 +163,7 @@ def validate(snapshot, calendar, now=None):
                 raise ValueError('no XSHG session in the publication week')
             next_sunday = next_day + timedelta(days=6 - next_day.weekday())
             expected_update = next_sunday.replace(hour=9, tzinfo=timezone(timedelta(hours=8)))
-            if datetime.fromisoformat(snapshot['rev14']['next_weekly_update']) != expected_update:
+            if datetime.fromisoformat(weekly['next_weekly_update']) != expected_update:
                 raise ValueError('incorrect next weekly update')
             if mode == 'weekly_baseline' and published >= expected_update:
                 raise ValueError('weekly baseline must be published before the next regular update')

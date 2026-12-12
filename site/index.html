@@ -274,13 +274,13 @@
 
     <div class="two-column">
       <section class="panel" aria-labelledby="b0-title">
-        <div class="panel-head"><div><div class="eyebrow">A2 · 成长与价值</div><h2 id="b0-title">风格切换</h2><p>仅使用周度观测；±2 为入场阈值，0 轴与 8 周为离场条件。</p></div><code>最近 52 周</code></div>
+        <div class="panel-head"><div><div class="eyebrow">A2 · 成长与价值</div><h2 id="b0-title">风格切换</h2><p>虚线标示本策略的入场和离场阈值。</p></div><code>最近 52 周</code></div>
         <div class="b0-summary"><strong class="z-value" id="latest-z">—</strong><div class="z-meta"><strong id="z-change">—</strong><small>较上周变化</small></div><div class="week-meta"><strong id="holding-weeks">—</strong><small>当前风格持有期</small></div></div>
         <div class="chart-wrap"><svg id="b0-chart" viewBox="0 0 760 300" role="img" aria-label="A2 周度 Z 值"></svg></div>
       </section>
       <section class="panel execution-panel" aria-labelledby="execution-title">
         <div class="panel-head">
-          <div><h2 id="execution-title">模型执行门槛</h2><p>每周将五项资产的绝对权重差加总，再除以二。</p></div>
+          <div><h2 id="execution-title">模型执行门槛</h2><p>每周将各项资产的绝对权重差加总，再除以二。</p></div>
         </div>
         <div class="gate">
           <div class="gate-header"><strong id="gate-value">—</strong><span id="gate-result">—</span></div>
@@ -353,11 +353,15 @@
           hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date(value))
         : "";
       const stateNames = { growth: "成长", value: "价值", neutral: "中性" };
-      const assetColors = { cni_growth: "#3f6aa5", cni_value: "#c26d3a", nasdaq: "#7356a8", gold: "#a48728", china_bond_composite: "#607d8b" };
+      const palette = { cni_growth: "#3f6aa5", cni_value: "#c26d3a", nasdaq: "#7356a8", gold: "#a48728", china_bond_composite: "#607d8b" };
       const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
       let returnScale = "linear";
       function render(data, calendar) {
-        const rev = data.authority.revision === 14 ? data.rev14 : null;
+        const rev = data.rev14;
+        const weekly = data.weekly || rev;
+        const assetColors = Object.fromEntries(data.allocation.items.map(({asset}, i) =>
+          [asset, Object.hasOwn(palette, asset) ? palette[asset] : `hsl(${(137*i)%360} 47% 40%)`]));
+        $("b0-title").closest("section").hidden = !data.b0?.series?.length;
         const execution = rev?.execution;
         const freshness = window.assessFreshness(data, calendar);
         const weeklyBaseline = data.publication?.mode === "weekly_baseline";
@@ -375,32 +379,35 @@
         set("freshness-detail", "周度数据截至 · XSHG");
         fatal.hidden = isFresh && !weeklyBaseline;
         fatal.textContent = isFresh && weeklyBaseline
-          ? `最近一个完整交易周截至 ${data.freshness.data_end}。下次周更 ${dateTime(rev.next_weekly_update)}（新加坡时间）。`
+          ? `最近一个完整交易周截至 ${data.freshness.data_end}。下次周更 ${dateTime(weekly.next_weekly_update)}（新加坡时间）。`
           : isFresh ? "" : historicalModel
           ? `正在查看截至 ${data.freshness.data_end} 的历史快照。`
           : `下期周度快照发布前，继续展示截至 ${data.freshness.data_end} 的数据。`;
         $("sleeve-list").closest("section").hidden = !rev;
         $("execution-title").closest("section").hidden = !rev;
-        set("b0-title", rev ? "风格切换" : "历史风格切换");
+        set("b0-title", "风格切换");
         $("b0-title").previousElementSibling.textContent = rev ? "A2 · 成长与价值" : "B0 · 成长与价值";
 
         if (rev) {
         set("target-date", rev.target_date);
         set("last-fill", execution.last_fill_session || "暂无");
-        set("decision-title", execution.pending_session ? "模型调仓待成交" : "模型维持仓位");
-        set("decision-copy", execution.pending_session
+        const elapsed = execution.pending_session && Date.now() >= Date.parse(rev.valid_until);
+        set("decision-title", elapsed ? "模型计划日已过" : execution.pending_session ? "模型调仓待成交" : "模型维持仓位");
+        set("decision-copy", elapsed
+          ? "本周快照无法证明此后模型或账户已成交。请核对后续运行与实际回执。"
+          : execution.pending_session
           ? `模型订单由 ${execution.decision_date} 的周度决策生成，按规则在 ${execution.pending_session} 收盘执行。`
           : execution.reason === "execution_filter_hold"
             ? `${execution.decision_date} 周度评估的单边资金转移量为 ${pct(execution.transfer_pct)}，低于 ${pct(execution.threshold_pct, 0)} 门槛。`
             : `${execution.decision_date} 完成周度评估，模型维持仓位。`);
-        set("execution-detail", execution.pending_session ? `下一批次 ${execution.pending_session}` : "当前无待成交批次");
+        set("execution-detail", elapsed ? "待下期核对" : execution.pending_session ? `下一批次 ${execution.pending_session}` : "当前无待成交批次");
 
         const shares = {
           a2: ["A2 · 中国权益", `${stateNames[rev.a2.state]} · 成长 ${pct(rev.a2.growth_pct, 0)}／价值 ${pct(rev.a2.value_pct, 0)}`],
           nasdaq: ["纳指 · 美国科技权益", "纳指 ETF"],
           g3: ["G3 · 黄金与长债", `组内黄金 ${pct(rev.g3.gold_pct)}／长债 ${pct(100 - rev.g3.gold_pct)}`],
         };
-        set("sleeve-date", `${rev.target_date} 周度目标 · EWMA20`);
+        set("sleeve-date", `${rev.target_date} 周度目标`);
         $("sleeve-list").innerHTML = rev.groups.map(group => {
           const [name, detail] = shares[group.key];
           return `<article class="sleeve">
@@ -412,15 +419,15 @@
         }).join("");
 
         } else {
-          set("target-date", data.b0.series.at(-1)?.date || "—");
+          set("target-date", weekly?.target_date || data.freshness.data_end);
           set("last-fill", "—");
           set("decision-title", `Rev${data.authority.revision} 模型快照`);
-          set("decision-copy", "Rev14 的模型执行详情将在 Rev14 数据发布后显示。");
-          set("execution-detail", "旧版运行");
+          set("decision-copy", "模型动作 " + (data.summary?.strategy_action || "未提供") + "。账户操作以本机确认后的有效计划为准。");
+          set("execution-detail", "仅展示标准决策");
         }
 
         const accountDate = account?.valuation_date;
-        const positionsDate = rev?.target_date || data.b0.series.at(-1)?.date;
+        const positionsDate = weekly?.target_date || data.freshness.data_end;
         set("position-sessions", [
           positionsDate ? `周末交易日 ${positionsDate}` : "周末交易日",
           accountDate ? `华宝估值 ${accountDate} · ${historical && !newerAccount ? "历史持仓" : "未确认"}` : "华宝持仓待更新",
@@ -455,8 +462,11 @@
           : historical
           ? `历史持仓按原估值日展示。${timing ? ` ${timing}` : ""}`
           : accountCurrent
-            ? "华宝仓位为本周发布时采集的持仓观察。"
+            ? "华宝仓位为发布时观察值，未确认。"
             : "华宝仓位将在取得持仓观察后显示。");
+        if (accountCurrent && data.authority.revision >= 13) {
+          $("account-note").textContent += " 资产权重以扣除非策略持仓后的本金为分母。";
+        }
         $("account-cash").hidden = !account;
         if (account) set("account-cash",
           `资产合计 ${money(account.total_value)} · 现金 ${money(account.cash_amount)} · 非策略持仓 ${money(account.non_strategy_amount)}`);
@@ -639,16 +649,18 @@
         document.querySelectorAll("[data-asset]").forEach(button=>button.addEventListener("click",()=>{const asset=button.dataset.asset;if(activeAssets.has(asset)){activeAssets.delete(asset)}else{activeAssets.add(asset)}button.classList.toggle("active",activeAssets.has(asset));button.setAttribute("aria-pressed",String(activeAssets.has(asset)));renderPerformance(activeHorizon)}));
         renderPerformance(activeHorizon);
 
+        if (!data.b0?.series?.length) return;
+        const {entry_growth:low, entry_value:high, exit_level:exit}=data.b0;
         const latestZ=data.b0.latest_z;
         set("latest-z", latestZ.toFixed(2));
         set("z-change", signed(data.b0.change, "σ"));
         set("holding-weeks", data.b0.state === "neutral" ? "中性配置" : `${data.b0.held_weeks} / ${data.b0.max_hold_weeks} 周`);
         function renderB0() {
-          const points=data.b0.series,W=760,L=48,R=18,T=18,B=266, vals=points.map(p=>Number(p.z)),lo=Math.min(-2.5,...vals)-.2,hi=Math.max(2.5,...vals)+.2;
+          const points=data.b0.series,W=760,L=48,R=18,T=18,B=266, vals=points.map(p=>Number(p.z)),lo=Math.min(low-.5,...vals)-.2,hi=Math.max(high+.5,...vals)+.2;
           const x=(_p,i)=>L+i/Math.max(points.length-1,1)*(W-L-R),y=p=>T+(hi-Number(p.z))/(hi-lo)*(B-T),yv=v=>T+(hi-v)/(hi-lo)*(B-T),path=linePath(points,x,y);
-          const levels=[{v:2,l:"+2 价值入场",c:"#a9661f"},{v:0,l:"0 离场",c:"#8a948e"},{v:-2,l:"−2 成长入场",c:"#39758c"}].map(o=>`<line x1="${L}" y1="${yv(o.v)}" x2="${W-R}" y2="${yv(o.v)}" stroke="${o.c}" stroke-dasharray="5 5"/><text x="${L+5}" y="${yv(o.v)-6}" fill="${o.c}" font-size="10">${o.l}</text>`).join("");
+          const levels=[{v:high,l:high+" 价值入场",c:"#a9661f"},{v:exit,l:exit+" 离场",c:"#8a948e"},{v:low,l:low+" 成长入场",c:"#39758c"}].map(o=>`<line x1="${L}" y1="${yv(o.v)}" x2="${W-R}" y2="${yv(o.v)}" stroke="${o.c}" stroke-dasharray="5 5"/><text x="${L+5}" y="${yv(o.v)-6}" fill="${o.c}" font-size="10">${o.l}</text>`).join("");
           const last=points.at(-1),ids=[0,Math.floor((points.length-1)/2),points.length-1],dates=ids.map(i=>`<text x="${x(points[i],i)}" y="292" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#7b877f" font-size="10">${esc(points[i].date)}</text>`).join("");
-          $("b0-chart").innerHTML=`<rect x="${L}" y="${yv(2)}" width="${W-L-R}" height="${yv(-2)-yv(2)}" fill="#f8faf7"/>${levels}<path d="${path}" fill="none" stroke="#176b52" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(last,points.length-1)}" cy="${y(last)}" r="5" fill="#176b52" stroke="#fff" stroke-width="2"/><text x="${x(last,points.length-1)-8}" y="${y(last)-11}" text-anchor="end" fill="#176b52" font-size="11" font-weight="700">${latestZ.toFixed(2)}</text>${dates}`;
+          $("b0-chart").innerHTML=`<rect x="${L}" y="${yv(high)}" width="${W-L-R}" height="${yv(low)-yv(high)}" fill="#f8faf7"/>${levels}<path d="${path}" fill="none" stroke="#176b52" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(last,points.length-1)}" cy="${y(last)}" r="5" fill="#176b52" stroke="#fff" stroke-width="2"/><text x="${x(last,points.length-1)-8}" y="${y(last)-11}" text-anchor="end" fill="#176b52" font-size="11" font-weight="700">${latestZ.toFixed(2)}</text>${dates}`;
         } renderB0();
       }
 
@@ -656,22 +668,29 @@
       function renderRebalance(plan, snapshot) {
         clearTimeout(rebalanceExpiry);
         const state = window.rebalanceState(plan, snapshot);
-        const names = {missing:"暂无计划", pending:"待执行", satisfied:"无需调仓",
+        const names = {missing:"暂无计划", pending:"待本机核对", invalid:"计划不完整", satisfied:"无需调仓",
           expired:"已过有效期", model_changed:"信号已失配", holding_changed:"持仓需重新确认"};
         set("rebalance-status", names[state]);
-        $("rebalance-table").hidden = !plan;
+        const valid = ["pending", "satisfied"].includes(state);
+        const history = ["expired", "model_changed", "holding_changed"].includes(state);
+        set("rebalance-title", history ? "历史金额记录" : "账户金额计划");
+        $("rebalance-table").hidden = !valid && !history;
         if (!plan) {
           set("rebalance-note", "确认持仓并生成账户计划后显示金额。");
           $("rebalance-rows").innerHTML = "";
           return;
         }
-        const past = ["expired", "model_changed", "holding_changed"].includes(state);
-        set("rebalance-note", `计划持仓日 ${plan.holding_date} · 有效至 ${dateTime(plan.valid_until)}（新加坡时间）${past ? " · 原计划仅供查阅" : ""}`);
+        if (!valid && !history) {
+          $("rebalance-rows").innerHTML = "";
+          set("rebalance-note", "计划已不可用。请在本机核对本周信号和最新持仓。");
+          return;
+        }
+        set("rebalance-note", `计划持仓日 ${plan.holding_date} · 有效至 ${dateTime(plan.valid_until)}（新加坡时间） · ${history ? "已失效，仅供核对，不能据此交易" : "发布时快照，执行前须在本机核对回执"}`);
         const assetLabels = new Map(snapshot.allocation.items.map(row => [row.asset, row.label]));
         $("rebalance-rows").innerHTML = plan.rows.map(row => {
-          const side = row.amount > 0 ? "买入" : row.amount < 0 ? "卖出" : "无需交易";
+          const side = history ? "历史记录" : row.amount > 0 ? "买入" : row.amount < 0 ? "卖出" : "无需交易";
           return `<tr><th scope="row">${esc(assetLabels.get(row.asset) || row.asset)}</th><td>${side}</td>
-            <td class="holding-amount"><span class="holding-amount-label">金额</span><strong>${money(Math.abs(row.amount))}</strong></td></tr>`;
+            <td class="holding-amount"><span class="holding-amount-label">金额</span><strong>${money(history ? row.amount : Math.abs(row.amount))}</strong></td></tr>`;
         }).join("");
         if (state === "pending" || state === "satisfied") {
           rebalanceExpiry = setTimeout(() => renderRebalance(plan, snapshot),
@@ -696,28 +715,14 @@
           if (data.authority?.status !== "passed" || !data.freshness?.data_end ||
               !calendar.closes?.length || !data.performance?.horizons || !data.allocation?.items ||
               (data.authority.revision === 14 && !data.rev14?.weights)) throw new Error("快照验证失败");
-          let displayedData = data;
-          if (data.authority.revision < 14) {
-            try {
-              const response = await fetch(`rev14-history.json?v=${stamp}`, {cache: "no-store"});
-              if (response.ok) {
-                const history = await response.json();
-                if (history.authority?.status === "passed" && history.authority.revision === 14 &&
-                    history.freshness?.status === "historical" && history.rev14?.weights &&
-                    history.freshness.data_end > data.freshness.data_end) {
-                  displayedData = {...history, account: data.account};
-                }
-              }
-            } catch {
-              // Keep the independently published snapshot when the separate preview is unavailable.
-            }
-          }
-          render(displayedData, calendar);
-          renderRebalance(await rebalance, displayedData);
+          render(data, calendar);
+          const fresh = window.assessFreshness(data, calendar).modelFresh;
+          renderRebalance(fresh ? await rebalance : null, data);
           displayed = true;
           set("refresh-feedback", "已加载已发布数据");
         } catch {
-          set("refresh-feedback", "重新加载失败，请稍后重试");
+          renderRebalance(null, {});
+          set("refresh-feedback", "重新加载失败，金额已隐藏，请稍后重试");
           if (!displayed) {
             fatal.hidden = false;
             fatal.textContent = "暂时无法读取已发布的组合快照。";

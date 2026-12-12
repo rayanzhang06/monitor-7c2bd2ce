@@ -17,6 +17,27 @@ class PublicationTests(unittest.TestCase):
         self.calendar = json.loads((ROOT / 'site/calendar.json').read_text())
         self.now = datetime.fromisoformat(self.snapshot['publication']['published_at'])
 
+    def test_sixth_model_asset_is_not_a_public_account_authorization(self):
+        data = copy.deepcopy(self.snapshot)
+        data["authority"]["revision"] = 15
+        data.pop("rev14", None)
+        data.pop("b0", None)
+        data["asset_ids"] = sorted(validator.ASSETS) + ["extra"]
+        data["allocation"]["items"].append({"asset": "extra", "label": "额外资产", "weight_pct": 0})
+        perf = data["performance"]
+        perf["assets"]["extra"] = copy.deepcopy(perf["assets"]["gold"])
+        for horizon in perf["horizons"].values():
+            for point in horizon["points"]:
+                if point.get("position_pct"):
+                    point["position_pct"]["extra"] = 0
+        with self.assertRaisesRegex(ValueError, "approved account"):
+            validator.validate_display(data)
+        data.update(account=None, visibility="model_only")
+        validator.validate_display(data)
+        data["asset_ids"].append("extra")
+        with self.assertRaisesRegex(ValueError, "declared assets"):
+            validator.validate_display(data)
+
     def test_actual_publication_is_valid(self):
         validator.validate(self.snapshot, self.calendar, self.now)
 
