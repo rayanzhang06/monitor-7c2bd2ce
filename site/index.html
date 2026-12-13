@@ -227,7 +227,7 @@
       .performance-controls .horizon-tabs { margin-top: 0; }
       .metric { padding: 12px; } .metric:first-child { padding-left: 12px; } .metric:nth-child(3) { border-top: 1px solid var(--line); border-left: 0; }
       .metric:nth-child(4) { border-top: 1px solid var(--line); } .metric strong { font-size: 21px; }
-      .series-controls { margin-right: 18px; margin-left: 18px; }
+      .series-controls, #comparison { margin-right: 18px; margin-left: 18px; }
       .chart-wrap { padding: 14px 8px 12px; }
       .performance-charts.has-position-history { grid-template-columns: minmax(0, 1fr); gap: 8px; }
       nav a { padding: 7px 5px; font-size: 11px; }
@@ -260,6 +260,46 @@
       .b0-summary { grid-template-columns: auto 1fr; margin: 16px 18px 0; } .week-meta { grid-column: 1/-1; text-align: left; }
       .account-status { margin-top: 8px; } .evidence-grid { grid-template-columns: 1fr; }
     }
+    .diagnostics { margin: 14px 22px 18px; padding: 14px 16px; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; font-size: 13px; }
+    .health-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .diagnostic-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,205px),1fr)); gap: 12px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+    .diagnostic-grid strong { display: block; margin: 4px 0; color: var(--ink); font-size: 17px; font-variant-numeric: tabular-nums; }
+    .diagnostics span, .fill-badge { display: inline-block; background: #e9eeed; color: #49585b; border-radius: 10px; padding: 3px 8px; font-size: 11px; font-weight: 500; vertical-align: middle; }
+    .fill-badge { background: #fff0d6; color: #885012; }
+    #fill-note { display: block; margin: 6px 0; }
+    #market-sources { padding: 0 16px 16px; }
+    .source-scroll { overflow-x: auto; }
+    .source-scroll table { width: 100%; white-space: nowrap; text-align: left; border-collapse: collapse; font-size: 12px; }
+    .source-scroll caption { text-align: left; font-size: 13px; font-weight: 600; padding: 8px 0; }
+    .source-scroll thead { background: var(--soft); color: var(--muted); }
+    .source-scroll :is(th,td) { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    .diagnostics small, #market-sources small { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; }
+    @media (max-width: 660px) {
+      .diagnostics { margin: 12px 18px 14px; }
+      .source-scroll :is(table,caption,tbody) { display: block; white-space: normal; }
+      .source-scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .source-scroll tbody tr {
+        display: grid;
+        grid-template-columns: auto minmax(0,1fr) auto;
+        grid-template-areas: "asset symbol status" "date source source";
+        align-items: baseline;
+        gap: 4px 8px;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .source-scroll tbody :is(th,td) { padding: 0; border: 0; }
+      .source-scroll tbody th { grid-area: asset; }
+      .source-scroll td:first-of-type { grid-area: symbol; }
+      .source-scroll td:nth-of-type(2) { grid-area: source; color: var(--muted); overflow-wrap: anywhere; }
+      .source-scroll td:nth-of-type(3) { grid-area: date; }
+      .source-scroll td:last-child { grid-area: status; text-align: right; }
+    }
+    @media (max-width: 560px) {
+      .diagnostic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .diagnostic-grid strong span { display: block; width: fit-content; margin-top: 4px; }
+      #health-strip .diagnostic-grid { grid-template-columns: 1fr; gap: 5px; }
+      #health-strip .diagnostic-grid div { display: flex; align-items: center; justify-content: space-between; }
+    }
   </style>
 </head>
 <body>
@@ -273,6 +313,7 @@
       <div class="freshness">
         <div class="freshness-line"><span class="dot"></span><span id="freshness-status">正在核验</span></div>
         <strong id="data-end">—</strong>
+        <div id="fill-note" hidden><span class="fill-badge">含向前填充行情 · 见运行证据</span></div>
         <small id="freshness-detail">模型数据截至</small><div class="refresh-controls"><button id="manual-refresh" type="button">重新加载</button><span id="refresh-feedback" role="status"></span></div>
       </div>
     </header>
@@ -336,6 +377,7 @@
         <div><h2 id="sleeves-title">三组风险预算</h2><p id="sleeve-date">—</p></div>
       </div>
       <div id="comparison"></div><div class="sleeves" id="sleeve-list"></div>
+      <div class="diagnostics" id="g3-strip" hidden></div>
     </section>
 
     <div class="two-column" id="strategy-panels">
@@ -376,6 +418,7 @@
         <div class="metric"><span>最大回撤</span><strong class="negative" id="max-drawdown">—</strong><small id="drawdown-range">—</small></div>
         <div class="metric"><span>当前回撤</span><strong id="current-drawdown">—</strong><small>相对区间内前高</small></div>
       </div>
+      <div class="diagnostics" id="health-strip" hidden></div>
       <div class="series-controls" role="group" aria-label="叠加底层资产" id="series-controls"><span class="series-controls-label">叠加底层资产</span><div class="asset-toggles" id="asset-toggles"></div></div>
       <div class="chart-wrap">
         <div class="chart-legend">
@@ -401,7 +444,7 @@
     <details id="evidence"><summary>运行证据与快照命令</summary><div class="evidence-grid">
       <div class="evidence-item"><span>运行框架</span><code id="framework">—</code></div><div class="evidence-item"><span>Production run<button class="copy" data-copy="run-id">复制</button></span><code id="run-id">—</code></div><div class="evidence-item"><span>Reference run<button class="copy" data-copy="reference-run-id">复制</button></span><code id="reference-run-id">—</code></div>
       <div class="refresh-command"><code id="command">.venv/bin/python -B scripts/portfolio_active_release.py status --account</code><button class="copy" data-copy="command">复制</button></div>
-    </div></details>
+    </div><div id="market-sources" hidden></div></details>
     <footer class="page-foot" id="page-foot"></footer>
     </div>
   </main>
@@ -478,7 +521,54 @@
         return select;
       }
       let observer, resizeFrame;
+      function renderDiagnostics({sources, health, rev14}) {
+        const g = rev14?.g3;
+        $("fill-note").hidden = !sources?.has_ffill;
+        $("market-sources").hidden = !sources?.assets?.length;
+        if (sources?.assets?.length) {
+          const inputs = sources.g3_inputs;
+          $("market-sources").innerHTML = `<div class="source-scroll"><table>
+            <caption>行情源原始截止日与补值状态</caption>
+            <thead><tr><th>资产</th><th>代码</th><th>数据源</th><th>原始截止日</th><th>状态</th></tr></thead>
+            <tbody>${sources.assets.map(row => `<tr><th scope="row">${esc(row.label)}</th>
+              <td>${esc(row.symbol || "—")}</td><td>${esc(row.source || "—")}</td><td>${esc(row.raw_end_date)}</td>
+              <td>${row.ffill_sessions === 0 ? "当日对齐" :
+                `<span class="fill-badge">向前填充 ${esc(row.ffill_sessions)} 个交易日</span>`}</td></tr>`).join("")}</tbody>
+          </table></div>${inputs ? `<small>G3 外部输入：美元金价截至 ${esc(inputs.gold_date)} · 美债/联邦基金利率截至 ${esc(inputs.rate_date)}</small>` : ""}`;
+        }
+        $("g3-strip").hidden = g?.momentum_score == null;
+        if (g?.momentum_score != null) {
+          const momentum = months => {
+            const prefix = `momentum_${months}m_`;
+            return `<div>${months}M 美元金价动量
+              <strong>${signed(g[prefix+"return_pct"], "%")} <span>${g[prefix+"pass"] ? "达标" : "未达标"}</span></strong>
+              门槛 ${pct(g[prefix+"hurdle_pct"])}</div>`;
+          };
+          $("g3-strip").innerHTML = `<b>G3 黄金/长债信号拆解</b>
+            <div class="diagnostic-grid">${momentum(6)}${momentum(12)}
+              <div>美债利差（2Y − 联邦基金）
+                <strong>${signed(g.dgs2_minus_dff_pct, "%")} <span>${g.fed_score ? "2Y &lt; 联邦基金（触发）" : "未触发"}</span></strong>
+                2Y ${pct(g.dgs2_pct)} / 联邦基金 ${pct(g.dff_pct)}</div>
+              <div>${esc(g.volatility_days)}日金价年化波动与缩放
+                <strong>${pct(g.annualized_gold_volatility_pct)} <span>缩放系数 ${Number(g.volatility_multiplier).toFixed(2)}×</span></strong>
+                组内黄金目标 ${pct(g.gold_pct)}</div>
+            </div><small>美元金价 $${Number(g.gold_usd).toFixed(2)}（${esc(g.gold_date)}） · 利率观测日 ${esc(g.rate_date)}</small>`;
+        }
+        $("health-strip").hidden = !health;
+        if (health) {
+          $("health-strip").innerHTML = `<div class="health-header"><b>模型健康体检（描述性口径）</b>
+            <span>${health.calibrated ? "" : "阈值待审查 · "}非交易信号</span>
+            </div>
+            <div class="diagnostic-grid">
+              <div>60日年化波动<strong>${health.volatility_60d_pct == null ? "—" : pct(health.volatility_60d_pct)}</strong></div>
+              <div>近12月滚动收益<strong>${health.return_12m_pct == null ? "—" : signed(health.return_12m_pct, "%")}</strong></div>
+              <div>全周期当前回撤<strong>${pct(health.drawdown_pct)}</strong></div>
+            </div><small>${esc(health.note)}</small>`;
+        }
+      }
+
       function render(data, calendar) {
+        renderDiagnostics(data);
         const rev = data.rev14;
         const weekly = data.weekly || rev;
         const assetColors = Object.fromEntries(data.allocation.items.map(({asset}, i) =>

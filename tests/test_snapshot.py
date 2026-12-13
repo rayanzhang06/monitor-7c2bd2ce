@@ -17,6 +17,41 @@ class PublicationTests(unittest.TestCase):
         self.calendar = json.loads((ROOT / 'site/calendar.json').read_text())
         self.now = datetime.fromisoformat(self.snapshot['publication']['published_at'])
 
+    def test_optional_diagnostics(self):
+        data = self.snapshot
+        end = data['freshness']['data_end']
+        rows = [dict(asset=key, raw_end_date=end, ffill_sessions=0) for key in validator.ASSETS]
+        rows[0].update(raw_end_date='2025-01-02', ffill_sessions=1)
+        inputs = dict(gold_date=end, rate_date=end)
+        sources = data['sources'] = dict(aligned_session=end, assets=rows, has_ffill=True, g3_inputs=inputs)
+        health = data['health'] = dict(as_of=end, calibrated=False, note='描述', drawdown_pct=-1,
+                                       return_12m_pct=None, volatility_60d_pct=None)
+        g3 = data['rev14']['g3']
+        g3.update(inputs, gold_usd=3000, momentum_6m_return_pct=5, momentum_6m_hurdle_pct=2,
+                  momentum_6m_pass=True, momentum_12m_return_pct=1, momentum_12m_hurdle_pct=3,
+                  momentum_12m_pass=False, momentum_score=.5, dgs2_pct=4, dff_pct=5,
+                  dgs2_minus_dff_pct=-1, fed_score=1, annualized_gold_volatility_pct=25,
+                  volatility_multiplier=.8)
+        validator.validate_display(data)
+        for obj, key, bad in (
+            (sources, 'has_ffill', False), (sources, 'aligned_session', '2025-01-02'),
+            (rows[0], 'asset', rows[1]['asset']), (rows[0], 'ffill_sessions', True),
+            (rows[0], 'ffill_sessions', 0), (rows[1], 'ffill_sessions', 1),
+            (inputs, 'rate_date', '2099-01-01'), (g3, 'gold_date', '2025-02-30'),
+            (g3, 'fed_score', True), (g3, 'momentum_score', .1), (g3, 'momentum_6m_pass', 1),
+            (g3, 'volatility_multiplier', 0), (health, 'calibrated', 0),
+            (health, 'return_12m_pct', '1'), (health, 'volatility_60d_pct', -1),
+            (health, 'drawdown_pct', .1), (health, 'note', ''),
+        ):
+            with self.subTest(key=key, bad=bad):
+                old, obj[key] = obj[key], bad
+                with self.assertRaises(ValueError):
+                    validator.validate_display(data)
+                obj[key] = old
+        del g3['momentum_score']
+        with self.assertRaises(ValueError):
+            validator.validate_display(data)
+
     def test_sixth_model_asset_is_not_a_public_account_authorization(self):
         data = copy.deepcopy(self.snapshot)
         data["authority"]["revision"] = 15
@@ -24,6 +59,15 @@ class PublicationTests(unittest.TestCase):
         data.pop("b0", None)
         data["asset_ids"] = sorted(validator.ASSETS) + ["extra"]
         data["allocation"]["items"].append({"asset": "extra", "label": "额外资产", "weight_pct": 0})
+        if "sources" in data:
+            data["sources"]["assets"].append({
+                "asset": "extra",
+                "label": "额外资产",
+                "symbol": "EXTRA",
+                "source": "test",
+                "raw_end_date": data["freshness"]["data_end"],
+                "ffill_sessions": 0,
+            })
         perf = data["performance"]
         perf["assets"]["extra"] = copy.deepcopy(perf["assets"]["gold"])
         for horizon in perf["horizons"].values():

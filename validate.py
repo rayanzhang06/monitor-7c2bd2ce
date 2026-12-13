@@ -12,6 +12,71 @@ FORBIDDEN = ('/Users/', '/private/', 'tzzb.10jqka.com.cn', 'Ii8kkCY', 'Bearer ',
              'dispatch_token', 'client_secret', 'run_manifest_path')
 
 
+def finite(value):
+    return type(value) in (float, int) and math.isfinite(value)
+
+
+def check_date(value, end):
+    if not isinstance(value, str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', value) or value > end:
+        raise ValueError('invalid observation date')
+    datetime.fromisoformat(value)
+
+
+def check_inputs(inputs, end):
+    if not isinstance(inputs, dict):
+        raise ValueError('invalid G3 inputs')
+    for key in ('gold_date', 'rate_date'):
+        check_date(inputs.get(key), end)
+
+
+def validate_diagnostics(snapshot, assets, end):
+    if 'sources' in snapshot:
+        sources = snapshot['sources']
+        if (not isinstance(sources, dict) or sources.get('aligned_session') != end
+                or type(sources.get('has_ffill')) is not bool):
+            raise ValueError('invalid source alignment')
+        rows = sources.get('assets')
+        if (not isinstance(rows, list) or len(rows) != len(assets)
+                or any(not isinstance(row, dict) or not isinstance(row.get('asset'), str) for row in rows)
+                or {row['asset'] for row in rows} != assets):
+            raise ValueError('invalid source assets')
+        for row in rows:
+            check_date(row.get('raw_end_date'), end)
+            count = row.get('ffill_sessions')
+            if type(count) is not int or count < 0 or (count == 0) != (row['raw_end_date'] == end):
+                raise ValueError('invalid forward fill')
+        if sources['has_ffill'] != any(row['ffill_sessions'] > 0 for row in rows):
+            raise ValueError('inconsistent forward fill')
+        if sources.get('g3_inputs') is not None:
+            check_inputs(sources['g3_inputs'], end)
+
+    if 'health' in snapshot:
+        health = snapshot['health']
+        if (not isinstance(health, dict) or health.get('as_of') != end
+                or type(health.get('calibrated')) is not bool
+                or not isinstance(health.get('note'), str) or not health['note'].strip()
+                or not finite(health.get('drawdown_pct')) or health['drawdown_pct'] > .01):
+            raise ValueError('invalid model health')
+        for key in ('volatility_60d_pct', 'return_12m_pct'):
+            if key not in health or (health[key] is not None and not finite(health[key])):
+                raise ValueError('invalid model metric')
+        if health['volatility_60d_pct'] is not None and health['volatility_60d_pct'] < 0:
+            raise ValueError('negative volatility')
+
+    g3 = snapshot.get('rev14', {}).get('g3', {})
+    if set(g3) - {'gold_pct', 'volatility_days'}:
+        check_inputs(g3, end)
+        numbers = ('gold_usd', 'momentum_6m_return_pct', 'momentum_6m_hurdle_pct',
+                   'momentum_12m_return_pct', 'momentum_12m_hurdle_pct', 'momentum_score',
+                   'dgs2_pct', 'dff_pct', 'dgs2_minus_dff_pct', 'fed_score',
+                   'annualized_gold_volatility_pct', 'volatility_multiplier')
+        if (not all(finite(g3.get(key)) for key in numbers)
+                or any(type(g3.get(key)) is not bool for key in ('momentum_6m_pass', 'momentum_12m_pass'))
+                or g3['fed_score'] not in (0, 1) or g3['momentum_score'] not in (0, .5, 1)
+                or g3['annualized_gold_volatility_pct'] <= 0 or g3['volatility_multiplier'] <= 0):
+            raise ValueError('invalid G3 diagnostics')
+
+
 def validate_display(snapshot):
     encoded = json.dumps(snapshot, ensure_ascii=False, allow_nan=False)
     if any(value in encoded for value in FORBIDDEN):
@@ -36,6 +101,7 @@ def validate_display(snapshot):
             or {row['asset'] for row in items} != assets
             or (authority['revision'] in (12, 13, 14) and assets != ASSETS)):
         raise ValueError('allocation differs from declared assets')
+    validate_diagnostics(snapshot, assets, freshness['data_end'])
     details = snapshot.get('rev14', {})
     if (details or authority['revision'] == 14) and set(details.get('weights', {})) != assets:
         raise ValueError('missing strategy weights')

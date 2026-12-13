@@ -203,3 +203,32 @@ test('pending plan expands with totals and expires without a content change', as
   assert.match(element('rebalance-note').textContent,/已过有效期/);
   assert.match(element('rebalance-rows').innerHTML,/历史卖出/);
 });
+
+test('optional diagnostics follow snapshot changes and distinguish aligned and filled quotes', async () => {
+  const {element, data, reload} = await preview();
+  const panels = ['market-sources','g3-strip','health-strip','fill-note'];
+  for (const id of panels) assert.equal(element(id).hidden, true);
+  const date = data.freshness.data_end;
+  data.sources = {assets:[{label:'黄金',source:'A&B',symbol:'518880',raw_end_date:date,ffill_sessions:0}],
+    has_ffill:false, g3_inputs:{gold_date:date,rate_date:date}};
+  data.health = {calibrated:false,volatility_60d_pct:null,return_12m_pct:3,drawdown_pct:-2,note:'仅模型'};
+  Object.assign(data.rev14.g3, {momentum_score:.5,momentum_6m_return_pct:8,momentum_6m_hurdle_pct:2,
+    momentum_6m_pass:true,momentum_12m_return_pct:-1,momentum_12m_hurdle_pct:4,momentum_12m_pass:false,
+    dgs2_minus_dff_pct:-1,dgs2_pct:3,dff_pct:4,fed_score:1,annualized_gold_volatility_pct:25,
+    volatility_multiplier:.8,gold_usd:3000,gold_date:date,rate_date:date});
+  await reload();
+  assert.equal(element('fill-note').hidden, true);
+  assert.match(element('market-sources').innerHTML,/A&amp;B.*当日对齐.*G3 外部输入/s);
+  assert.match(element('g3-strip').innerHTML,/\+8.00%.*达标.*未达标.*触发.*0.80×/s);
+  assert.match(element('health-strip').innerHTML,/阈值待审查 · 非交易信号.*—.*\+3.00%.*-2.00%/s);
+  data.sources.has_ffill = true;
+  data.sources.assets[0].ffill_sessions = 2;
+  await reload();
+  for (const id of panels) assert.equal(element(id).hidden, false);
+  assert.match(element('market-sources').innerHTML,/向前填充 2 个交易日/);
+  delete data.sources;
+  delete data.health;
+  delete data.rev14.g3.momentum_score;
+  await reload();
+  for (const id of panels) assert.equal(element(id).hidden, true);
+});
