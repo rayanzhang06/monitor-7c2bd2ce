@@ -99,3 +99,107 @@ test('render the weekly model with six assets and no strategy-specific panels', 
   assert.match(element('position-rows').innerHTML, /第六项资产/);
   assert.match(element('asset-toggles').innerHTML, /第六项资产/);
 });
+
+async function preview() {
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const read = name => fs.readFileSync(__dirname + '/../site/' + name, 'utf8');
+  const data = JSON.parse(read('rev14-history.json'));
+  const date = data.freshness.data_end;
+  let now = Date.parse(date + 'T08:00:00Z');
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return now; }
+  }
+  data.publication = {mode:'weekly'};
+  data.freshness.status = 'passed';
+  data.weekly = {target_date:date, next_weekly_update:new Date(now + 86400000).toISOString()};
+  data.account = {status:'current', valuation_date:date, confirmation_status:'unconfirmed',
+    total_value:10000, cash_amount:1000, non_strategy_amount:0, max_abs_deviation_pct:2.37,
+    rows:data.allocation.items.slice(0,3).map(({asset},i) => ({asset,deviation_pp:[2.37,-2.37,0][i]}))};
+  const plan = {run_id:data.authority.run_id, signal_date:date, holding_date:date,
+    confirmed_at:new Date(now).toISOString(), valid_until:new Date(now+60000).toISOString(),
+    status:'pending', rows:data.allocation.items.map(({asset},i) => ({asset,amount:[12000,-7972.77][i] || 0}))};
+  const nodes = new Map();
+  function element(id) {
+    if (!nodes.has(id)) nodes.set(id, {
+      style:{}, previousElementSibling:{}, classList:{toggle(){}},
+      addEventListener(name, fn){this['on'+name] = fn;},
+      querySelector(){return {};}, setAttribute(key,value){this[key]=value;},
+      removeAttribute(key){delete this[key];}, closest(){return this;}
+    });
+    return nodes.get(id);
+  }
+  const buttons = {};
+  for (const [key,value] of Object.entries({horizon:'1Y',performanceView:'drawdown',returnScale:'log',asset:'gold'})) {
+    const selector = '[data-' + key.replace(/[A-Z]/g, c => '-'+c.toLowerCase()) + ']';
+    buttons[selector] = [Object.assign(element(key), {dataset:{[key]:value}})];
+  }
+  vm.runInNewContext(read('index.html').split('<script>')[1].split('</script>')[0], {
+    Date:Clock, clearTimeout, setTimeout(){}, setInterval(){},
+    window:{
+      assessFreshness:(d,c) => assessFreshness(d,c,new Clock()),
+      rebalanceState:(p,d) => rebalanceState(p,d,new Clock())
+    },
+    document:{getElementById:element, querySelectorAll:key => buttons[key] || [], addEventListener(){}},
+    fetch:async name => ({ok:true, json:async () => name.startsWith('calendar') ?
+      {...calendar,valid_until:'2099-01-01'} : name.startsWith('snapshot') ? data : plan})
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(element('refresh-feedback').textContent, '已加载已发布数据');
+  return {element, data, reload:element('manual-refresh').onclick, advance:ms => {now += ms;}};
+}
+
+test('negative currency puts the sign before the yuan symbol', async () => {
+  const {element} = await preview();
+  assert.match(element('rebalance-rows').innerHTML, /-¥7,972\.77/);
+});
+
+test('chart controls and inspection survive unchanged and revised snapshots', async () => {
+  const {element, data, reload} = await preview();
+  for (const id of ['horizon','performanceView','returnScale','asset']) element(id).onclick();
+  element('performance-chart').onkeydown({key:'Home', preventDefault(){}});
+  const date = data.performance.horizons['1Y'].points[0].date;
+  element('position-rows').innerHTML = 'unchanged';
+  await reload();
+  assert.match(element('refresh-feedback').textContent, /已核对最新快照/);
+  assert.equal(element('position-rows').innerHTML, 'unchanged');
+  data.generated_at = 'updated';
+  await reload();
+  assert.equal(element('performance-inspect-date').textContent,date);
+  for (const id of ['horizon','performanceView','returnScale']) assert.equal(element(id)['aria-pressed'],'true');
+  assert.match(element('asset-toggles').innerHTML,/data-asset="gold" aria-pressed="true"/);
+  assert.match(element('overlays').innerHTML,/累计收益 \/ 回撤/);
+  delete data.performance.assets.gold;
+  delete data.performance.horizons['1Y'];
+  await reload();
+  assert.equal(element('horizon')['aria-pressed'],'false');
+  assert.equal(element('overlays').hidden,true);
+});
+
+test('stale observations suppress both deviation and maximum even with populated values', async () => {
+  const {element,data,reload} = await preview();
+  assert.match(element('position-rows').innerHTML,/class="positive">\+2\.37 pp/);
+  assert.match(element('position-rows').innerHTML,/class="negative">-2\.37 pp/);
+  assert.match(element('position-rows').innerHTML,/class="missing">[+]?0\.00 pp/);
+  assert.match(element('account-cash').textContent,/最大单项偏差/);
+  data.account.status = 'stale';
+  await reload();
+  assert.doesNotMatch(element('position-rows').innerHTML,/2\.37 pp/);
+  assert.match(element('position-rows').innerHTML,/相对目标偏差<\/span><span class="missing">—/);
+  assert.doesNotMatch(element('account-cash').textContent,/最大单项偏差/);
+});
+
+test('pending plan expands with totals and expires without a content change', async () => {
+  const {element,reload,advance} = await preview();
+  assert.equal(element('plan').open,true);
+  assert.match(element('rebalance-kpis').innerHTML,/买入合计.*¥12,000\.00/);
+  assert.match(element('rebalance-kpis').innerHTML,/卖出合计.*¥7,972\.77/);
+  assert.match(element('rebalance-kpis').innerHTML,/净资金流.*¥4,027\.23/);
+  advance(60000);
+  await reload();
+  assert.equal(element('plan').open,false);
+  assert.equal(element('rebalance-kpis').hidden,true);
+  assert.match(element('rebalance-note').textContent,/已过有效期/);
+  assert.match(element('rebalance-rows').innerHTML,/历史卖出/);
+});

@@ -37,18 +37,18 @@
     #refresh-feedback { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
     #refresh-feedback:empty { display: none; }
     .fatal { margin-bottom: 18px; padding: 15px 17px; border: 1px solid #e8bcb7; border-radius: 14px; color: var(--red); background: var(--red-soft); }
-    .decision-strip { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(310px,.85fr); overflow: hidden; margin-bottom: 16px; border: 1px solid #19382f; border-radius: var(--radius); color: #f4faf6; background: #19382f; box-shadow: var(--shadow); }
+    .decision-strip { display: grid; grid-template-columns: 1fr 1.55fr; overflow: hidden; margin-bottom: 16px; border: 1px solid #19382f; border-radius: var(--radius); color: #f4faf6; background: #19382f; box-shadow: var(--shadow); }
     .decision-main { padding: 24px 26px; }
     .eyebrow { margin-bottom: 8px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
     .decision-main .eyebrow { color: rgba(244,250,246,.62); }
     .decision-main h2 { margin-bottom: 8px; font-size: clamp(25px,3vw,38px); font-weight: 620; line-height: 1.12; letter-spacing: -.035em; }
     .decision-main p { max-width: 680px; margin-bottom: 0; color: rgba(244,250,246,.72); font-size: 13px; }
-    .decision-side { display: grid; grid-template-columns: 1fr 1fr; border-left: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04); }
+    .decision-side { display: grid; grid-template-columns: repeat(3,1fr); border-left: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04); }
     .decision-stat { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 20px; }
     .decision-stat + .decision-stat { border-left: 1px solid rgba(255,255,255,.13); }
     .decision-stat span { margin-bottom: 4px; color: rgba(244,250,246,.58); font-size: 10px; letter-spacing: .1em; }
-    .decision-stat strong { font-size: 20px; font-weight: 650; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-    .decision-stat small { overflow: hidden; color: rgba(244,250,246,.68); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .decision-stat strong { font-size: 15px; font-weight: 650; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+    .decision-stat small { overflow: hidden; color: rgba(244,250,246,.68); font-size: 11px; white-space: normal; }
     .panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
     .panel-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; padding: 21px 22px 0; }
     .panel-head h2 { margin-bottom: 4px; font-size: 18px; font-weight: 680; letter-spacing: -.025em; }
@@ -72,7 +72,7 @@
     .chart-wrap svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; }
     .chart-legend { display: flex; gap: 18px; align-items: center; padding: 0 4px 4px; color: var(--muted); font-size: 10px; }
     .chart-legend .horizon-tabs { margin: 0 0 0 auto; }
-    .performance-charts.has-position-history { display: grid; grid-template-columns: minmax(0, 1fr) minmax(152px, 19%); gap: 14px; align-items: center; }
+    .performance-charts.has-position-history { display: grid; grid-template-columns: minmax(0, 1fr) minmax(196px, 22%); gap: 14px; align-items: center; }
     #performance-chart:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
     #performance-chart[tabindex] { cursor: crosshair; }
     .performance-inspect { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
@@ -161,8 +161,59 @@
     .evidence-item { min-width: 0; padding-top: 13px; }
     .evidence-item span { display: block; margin-bottom: 4px; font-size: 10px; }
     .evidence-item code { display: block; overflow: hidden; color: var(--ink); font-family: var(--mono); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-    .refresh-command { grid-column: 1/-1; padding: 12px; border-radius: 9px; color: var(--ink); background: #eef2ee; font-family: var(--mono); font-size: 10px; overflow-wrap: anywhere; }
+    #command { white-space: nowrap; overflow-x: auto; }
+    .refresh-command .copy { flex: none; }
+    .refresh-command { display: flex; align-items: center; justify-content: space-between; min-width: 0; grid-column: 1/-1; padding: 12px; border-radius: 9px; color: var(--ink); background: #eef2ee; font-family: var(--mono); font-size: 10px; overflow-wrap: anywhere; }
     .page-foot { margin-top: 14px; color: var(--quiet); font-size: 10px; text-align: right; }
+    body { font-variant-numeric: tabular-nums; }
+    .fatal[data-tone="info"] { background: #e6efe9; color: var(--green); border-color: var(--line); }
+    .fatal[data-tone="warn"] { background: #fbf0df; color: #80591e; border-color: #ebdcc5; }
+    nav { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; overflow-x: auto; background: var(--canvas); padding: 8px 0; margin-bottom: 8px; }
+    nav a, .copy, #latest { font: 600 12px var(--sans); background: white; color: var(--green); border: 1px solid var(--line); border-radius: 20px; padding: 7px 10px; white-space: nowrap; text-decoration: none; cursor: pointer; }
+    nav a:hover, .copy:hover, #latest:hover { background: #e6efe9; }
+    section, details, #strategy { scroll-margin-top: 58px; }
+    #plan { margin-bottom: 16px; }
+    #plan summary { align-items: center; }
+    #plan summary::after { flex: none; }
+    .plan-summary { display: flex; flex: 1; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: inherit; }
+    #plan #rebalance-table { padding-bottom: 16px; }
+    #rebalance-rows tr:last-child { border-bottom: 0; }
+    #rebalance-title { font-size: 15px; }
+    #rebalance-note { font-weight: 400; color: var(--muted); }
+    #plan[open] #expand-plan { display: none; }
+    #plan[open] { background: white; }
+    #plan[data-active="true"] { color: var(--ink); }
+    #rebalance-kpis { margin-top: 0; }
+    #rebalance-kpis strong { font-size: 16px; }
+    .direction { display: inline-block; border-radius: 6px; padding: 2px 6px; background: var(--soft); margin-bottom: 5px; }
+    .positive { color: var(--buy); }
+    .negative { color: var(--sell); }
+    .position-table .is-zero { color: var(--muted); font-size: 12px; }
+    .position-table .is-zero > * { padding-block: 5px; }
+    #account-summary { background: var(--soft); border-top: 2px solid var(--line); }
+    #account-summary .outside { background: #fbf0df; }
+    #account-summary td, #account-summary th { padding-block: 6px; }
+    .position-panel thead th:first-child, .position-panel thead th:last-child { width: 22%; }
+    .position-panel thead th:nth-child(3) { width: 17%; }
+    #comparison, #b0-readout { margin: 14px 22px 0; font-size: 12px; }
+    #comparison p { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 5px; }
+    .stack, #weeks { display: flex; gap: 2px; height: 9px; border-radius: 4px; overflow: hidden; }
+    .stack i, #weeks i { background: var(--green); }
+    .stack i:nth-child(2) { background: #7356a8; }
+    .stack i:nth-child(3) { background: var(--actual); }
+    #weeks { width: 110px; height: 5px; margin-top: 5px; }
+    #weeks i { flex: 1; }
+    #weeks i.future { background: var(--line); }
+    #model-weights { overflow-x: auto; }
+    .model-weights table { font-size: 11px; padding-inline: 5px; }
+    .model-weights th, .model-weights td { padding: 5px 7px; white-space: nowrap; }
+    .model-weights tfoot td { white-space: normal; padding-top: 8px; }
+    .chart-wrap svg { touch-action: pan-y; cursor: crosshair; }
+    .chart-legend { flex-wrap: wrap; gap: 6px 12px; }
+    .performance-inspect dt { white-space: nowrap; }
+    #overlays div { flex-wrap: wrap; }
+    #latest, .copy { padding: 3px 7px; margin-left: 6px; }
+    .hint { font-size: 11px; color: var(--muted); }
     @media (max-width: 900px) {
       .decision-strip { grid-template-columns: 1fr; } .decision-side { border-top: 1px solid rgba(255,255,255,.13); border-left: 0; }
       .two-column { grid-template-columns: 1fr; }
@@ -179,7 +230,19 @@
       .series-controls { margin-right: 18px; margin-left: 18px; }
       .chart-wrap { padding: 14px 8px 12px; }
       .performance-charts.has-position-history { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-      #performance-chart text { font-size: 23px; }
+      nav a { padding: 7px 5px; font-size: 11px; }
+      .decision-side { grid-template-columns: 1fr; }
+      .decision-stat { padding: 10px 20px; display: grid; grid-template-columns: 1fr 2fr; }
+      .decision-stat span { grid-row: span 3; }
+      .decision-stat + .decision-stat { border-top: 1px solid #ffffff20; }
+      #plan summary { align-items: flex-start; gap: 6px; }
+      #plan .account-status { margin: 0; }
+      #comparison p { font-size: 11px; gap: 4px 7px; }
+      #comparison b { width: 100%; }
+      .position-table tbody tr.is-zero, .position-table tbody tr.is-zero > * { padding-block: 2px; }
+      #account-summary tr { grid-template-columns: 1fr auto auto; gap: 10px; }
+      #account-summary .holding-amount { justify-content: end; }
+      .performance-inspect dl#overlays { grid-template-columns: 1fr; }
       .performance-inspect dl + dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
       .position-legend { margin: 12px 18px; gap: 7px 13px; }
       .position-table-wrap { padding: 0 18px; }
@@ -216,19 +279,23 @@
     <div class="fatal" id="fatal" role="status" hidden></div>
 
     <div id="snapshot-content" hidden>
-    <section class="decision-strip" aria-labelledby="decision-title">
+    <nav aria-label="页面导航">
+      <a href="#overview">总览</a><a href="#positions">持仓与计划</a><a id="strategy-link" href="#strategy">策略拆解</a><a href="#performance">净值曲线</a><a href="#evidence">运行证据</a>
+    </nav>
+    <section id="overview" class="decision-strip" aria-labelledby="decision-title">
       <div class="decision-main">
         <div class="eyebrow">周度调仓信号</div>
         <h2 id="decision-title">载入中</h2>
         <p id="decision-copy">正在读取经过权威校验的生产快照。</p>
       </div>
       <div class="decision-side">
-        <div class="decision-stat"><span>最近周度目标</span><strong id="target-date">—</strong><small>周末交易日收盘</small></div>
-        <div class="decision-stat"><span>最近模型成交</span><strong id="last-fill">—</strong><small id="execution-detail">下一交易日收盘执行</small></div>
+        <div class="decision-stat"><span>模型窗口</span><small>最近周度目标</small><strong id="target-date"></strong><small>最近模型成交 <b id="last-fill"></b></small></div>
+        <div class="decision-stat"><span>交易窗口</span><strong id="window-status"></strong><small id="deadline"></small><small id="execution-detail"></small></div>
+        <div class="decision-stat"><span>华宝账户状态</span><strong id="observation"></strong><small id="cash-ratio"></small><small>模型维持仓位时，账户仍可能需要调整</small></div>
       </div>
     </section>
 
-    <section class="panel position-panel" aria-labelledby="positions-title">
+    <section id="positions" class="panel position-panel" aria-labelledby="positions-title">
       <div class="panel-head">
         <div>
           <h2 id="positions-title">华宝持仓与模型目标</h2>
@@ -242,8 +309,8 @@
       </div>
       <div class="position-table-wrap">
         <table class="position-table">
-          <thead><tr><th scope="col">资产</th><th scope="col">仓位权重</th><th scope="col" id="holding-amount-heading" class="holding-amount">华宝持仓市值</th></tr></thead>
-          <tbody id="position-rows"></tbody>
+          <thead><tr><th scope="col">资产</th><th scope="col">仓位权重</th><th scope="col" class="holding-amount">相对目标偏差</th><th scope="col" id="holding-amount-heading" class="holding-amount">华宝持仓市值</th></tr></thead>
+          <tbody id="position-rows"></tbody><tbody id="account-summary"></tbody>
         </table>
       </div>
       <div class="position-footer">
@@ -252,31 +319,30 @@
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="rebalance-title">
-      <div class="panel-head">
-        <div><h2 id="rebalance-title">待调仓金额</h2><p id="rebalance-note">正在读取账户计划</p></div>
-        <span class="account-status" id="rebalance-status">—</span>
-      </div>
+    <details id="plan">
+      <summary><span class="plan-summary"><strong id="rebalance-title"></strong><span class="account-status" id="rebalance-status"></span><span id="rebalance-note"></span><span id="expand-plan">展开历史记录</span></span></summary>
+      <p class="position-footer" id="plan-help" hidden>请在本机核对最新信号和持仓后生成计划。</p>
+      <div id="rebalance-kpis" class="metric-row"></div>
       <div class="position-table-wrap" id="rebalance-table" hidden>
         <table class="position-table">
           <thead><tr><th scope="col">资产</th><th scope="col">方向</th><th scope="col" class="holding-amount">金额</th></tr></thead>
           <tbody id="rebalance-rows"></tbody>
         </table>
       </div>
-    </section>
-
+    </details>
+    <div id="strategy">
     <section class="panel sleeve-panel" aria-labelledby="sleeves-title">
       <div class="panel-head">
         <div><h2 id="sleeves-title">三组风险预算</h2><p id="sleeve-date">—</p></div>
       </div>
-      <div class="sleeves" id="sleeve-list"></div>
+      <div id="comparison"></div><div class="sleeves" id="sleeve-list"></div>
     </section>
 
-    <div class="two-column">
+    <div class="two-column" id="strategy-panels">
       <section class="panel" aria-labelledby="b0-title">
         <div class="panel-head"><div><div class="eyebrow">A2 · 成长与价值</div><h2 id="b0-title">风格切换</h2><p>虚线标示本策略的入场和离场阈值。</p></div><code>最近 52 周</code></div>
-        <div class="b0-summary"><strong class="z-value" id="latest-z">—</strong><div class="z-meta"><strong id="z-change">—</strong><small>较上周变化</small></div><div class="week-meta"><strong id="holding-weeks">—</strong><small>当前风格持有期</small></div></div>
-        <div class="chart-wrap"><svg id="b0-chart" viewBox="0 0 760 300" role="img" aria-label="A2 周度 Z 值"></svg></div>
+        <div class="b0-summary"><strong class="z-value" id="latest-z">—</strong><div class="z-meta"><strong id="z-change">—</strong><small>较上周变化</small></div><div class="week-meta"><strong id="holding-weeks">—</strong><small>当前风格持有期</small><div id="weeks"></div></div></div>
+        <div id="b0-readout" aria-live="polite"></div><div class="chart-wrap"><svg tabindex="0" id="b0-chart" viewBox="0 0 760 300" role="img" aria-label="A2 周度 Z 值"></svg></div>
       </section>
       <section class="panel execution-panel" aria-labelledby="execution-title">
         <div class="panel-head">
@@ -292,7 +358,8 @@
       </section>
     </div>
 
-    <section class="panel performance-panel" aria-labelledby="performance-title">
+    </div>
+    <section id="performance" class="panel performance-panel" aria-labelledby="performance-title">
       <div class="panel-head">
         <div><div class="eyebrow">路径与代价</div><h2 id="performance-title">模型净值与回撤</h2><p id="performance-description">累计收益从所选区间首日的 0% 开始。</p></div>
         <div class="performance-controls">
@@ -305,15 +372,15 @@
       </div>
       <div class="metric-row">
         <div class="metric"><span>区间收益</span><strong id="period-return">—</strong><small id="period-range">—</small></div>
-        <div class="metric"><span>年化收益率</span><strong id="annualized-return">—</strong><small>按区间实际天数复利折算</small></div>
+        <div class="metric"><span>年化收益率</span><strong id="annualized-return">—</strong><small id="calmar"></small></div>
         <div class="metric"><span>最大回撤</span><strong class="negative" id="max-drawdown">—</strong><small id="drawdown-range">—</small></div>
         <div class="metric"><span>当前回撤</span><strong id="current-drawdown">—</strong><small>相对区间内前高</small></div>
       </div>
-      <div class="series-controls" id="series-controls"><span class="series-controls-label">叠加底层资产</span><div class="asset-toggles" id="asset-toggles"></div></div>
+      <div class="series-controls" role="group" aria-label="叠加底层资产" id="series-controls"><span class="series-controls-label">叠加底层资产</span><div class="asset-toggles" id="asset-toggles"></div></div>
       <div class="chart-wrap">
         <div class="chart-legend">
           <span class="legend-item"><span class="legend-line"></span><span id="performance-return-legend">模型累计收益</span></span>
-          <span class="legend-item" id="drawdown-legend"><span class="legend-area"></span>回撤</span>
+          <span id="position-legend">基础资产仓位</span><span class="legend-item" id="drawdown-legend"><span class="legend-area"></span>回撤</span>
           <div class="horizon-tabs" id="performance-views" role="group" aria-label="净值下方图表" hidden>
             <button type="button" data-performance-view="positions" aria-pressed="true" class="active">仓位</button>
             <button type="button" data-performance-view="drawdown" aria-pressed="false">回撤</button>
@@ -322,18 +389,18 @@
         <div class="performance-charts" id="performance-charts">
           <svg id="performance-chart" viewBox="0 0 1000 390" role="img" aria-label="模型累计收益与回撤曲线"></svg>
           <aside class="performance-inspect" id="performance-inspect" aria-label="同日模型快照" hidden>
-            <time id="performance-inspect-date"></time>
+            <time id="performance-inspect-date"></time><button id="latest" hidden>回到最新</button>
             <dl><div><dt>累计收益</dt><dd id="performance-inspect-return"></dd></div>
             <div><dt>回撤</dt><dd id="performance-inspect-drawdown"></dd></div></dl>
             <dl id="performance-inspect-positions"></dl>
-          </aside>
+          <dl id="overlays"></dl><small class="hint">点击或拖动曲线查看任意日期</small></aside>
         </div>
       </div>
     </section>
 
-    <details><summary>运行证据与快照命令</summary><div class="evidence-grid">
-      <div class="evidence-item"><span>运行框架</span><code id="framework">—</code></div><div class="evidence-item"><span>Production run</span><code id="run-id">—</code></div><div class="evidence-item"><span>Reference run</span><code id="reference-run-id">—</code></div>
-      <div class="refresh-command">此页面从已发布快照读取模型和华宝观察。重新加载只读取已发布数据。</div>
+    <details id="evidence"><summary>运行证据与快照命令</summary><div class="evidence-grid">
+      <div class="evidence-item"><span>运行框架</span><code id="framework">—</code></div><div class="evidence-item"><span>Production run<button class="copy" data-copy="run-id">复制</button></span><code id="run-id">—</code></div><div class="evidence-item"><span>Reference run<button class="copy" data-copy="reference-run-id">复制</button></span><code id="reference-run-id">—</code></div>
+      <div class="refresh-command"><code id="command">.venv/bin/python -B scripts/portfolio_active_release.py status --account</code><button class="copy" data-copy="command">复制</button></div>
     </div></details>
     <footer class="page-foot" id="page-foot"></footer>
     </div>
@@ -347,7 +414,7 @@
       const set = (id, value) => { $(id).textContent = value; };
       const pct = (value, digits = 2) => `${Number(value).toFixed(digits)}%`;
       const signed = (value, suffix = "") => `${Number(value) >= 0 ? "+" : ""}${Number(value).toFixed(2)}${suffix}`;
-      const money = (value) => `¥${Number(value).toLocaleString("zh-CN", {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+      const money = (value) => `${value < 0 ? "-" : ""}¥${Math.abs(value).toLocaleString("zh-CN", {minimumFractionDigits:2, maximumFractionDigits:2})}`;
       const dateTime = value => value && Number.isFinite(Date.parse(value))
         ? new Intl.DateTimeFormat("zh-CN", {timeZone: "Asia/Singapore", month: "numeric", day: "numeric",
           hour: "2-digit", minute: "2-digit", hour12: false}).format(new Date(value))
@@ -355,7 +422,62 @@
       const stateNames = { growth: "成长", value: "价值", neutral: "中性" };
       const palette = { cni_growth: "#3f6aa5", cni_value: "#c26d3a", nasdaq: "#7356a8", gold: "#a48728", china_bond_composite: "#607d8b" };
       const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[char]);
-      let returnScale = "linear";
+      let returnScale = "linear", activeHorizon, performanceView = "positions", inspectedDate = null;
+      const activeAssets = new Set();
+      const expiredWindow = data => Date.now() >= Date.parse(data.rev14?.valid_until);
+      document.querySelectorAll("[data-copy]").forEach(button => {
+        button.onclick = async () => {
+          if (!button.dataset?.copy) return;
+          const source = $(button.dataset.copy);
+          try {
+            await window.navigator.clipboard.writeText(source.textContent);
+            button.textContent = "已复制";
+          } catch {
+            const selection = window.getSelection?.();
+            selection?.selectAllChildren(source);
+            button.textContent = "请手动复制";
+          }
+          setTimeout(() => button.textContent = "复制", 1800);
+        };
+      });
+      function scrub(chart, points, W, L, R, initial, read) {
+        let index = -1, touch;
+        function select(i) {
+          i = Math.max(0, Math.min(points.length - 1, i));
+          if (i === index) return;
+          index = i;
+          read(points[i], i);
+        }
+        function pointer(event) {
+          const rect = chart.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / rect.width * W;
+          select(Math.round((x-L)/(W-L-R)*(points.length-1)));
+        }
+        chart.onpointerdown = event => {
+          if (event.pointerType === "touch") touch = event;
+          else pointer(event);
+        };
+        chart.onpointermove = event => {
+          if (event.pointerType === "touch" && touch) {
+            const dx = Math.abs(event.clientX - touch.clientX);
+            if (dx < 6 || dx < Math.abs(event.clientY - touch.clientY)) return;
+            chart.setPointerCapture?.(event.pointerId);
+            touch = null;
+          }
+          pointer(event);
+        };
+        chart.onpointerup = event => { if (touch) pointer(event); touch = null; };
+        chart.onpointercancel = () => { touch = null; };
+        chart.onkeydown = event => {
+          const i = {ArrowLeft:index-1, ArrowRight:index+1, Home:0, End:points.length-1}[event.key];
+          if (!Number.isInteger(i)) return;
+          event.preventDefault();
+          select(i);
+        };
+        select(initial < 0 ? points.length-1 : initial);
+        return select;
+      }
+      let observer, resizeFrame;
       function render(data, calendar) {
         const rev = data.rev14;
         const weekly = data.weekly || rev;
@@ -368,15 +490,26 @@
         const historicalModel = data.freshness.status === "historical" || (!weeklyBaseline && data.publication?.mode !== "weekly");
         const isFresh = freshness.modelFresh && !historicalModel;
         const account = data.account;
-        const accountCurrent = isFresh && freshness.accountFresh && account?.confirmation_status === "unconfirmed";
+        const accountCurrent = account?.status === "current" && account.valuation_date === data.freshness.data_end && isFresh && freshness.accountFresh && account?.confirmation_status === "unconfirmed";
         const historical = Boolean(account && !accountCurrent);
         const newerAccount = Boolean(account && account.valuation_date > data.freshness.data_end
           && data.account_publication?.mode === "historical_observation");
         const accountRows = new Map((account?.rows || []).map(row => [row.asset, row]));
         set("release-label", `Rev${data.authority.revision} ／ NautilusTrader`);
+        $("freshness-status").closest(".freshness-line").style.color = isFresh ? "" : "var(--muted)";
         set("freshness-status", historicalModel ? "历史快照" : isFresh ? (weeklyBaseline ? "周更切换快照" : "本周快照已校验") : "等待下一次周更");
         set("data-end", data.freshness.data_end);
-        set("freshness-detail", "周度数据截至 · XSHG");
+        const next = dateTime(weekly?.next_weekly_update);
+        set("freshness-detail", next ? `${Date.now() >= Date.parse(weekly.next_weekly_update) ? "原定周更" : "下次周更"} ${next}（新加坡时间）` : "下次周更时间待定");
+        fatal.setAttribute("data-tone", historicalModel || isFresh ? "info" : "warn");
+        $("strategy-link").hidden = $("strategy").hidden = !rev && !data.b0?.series?.length;
+        $("strategy-panels").style.gridTemplateColumns = rev && data.b0?.series?.length ? "" : "1fr";
+        const deadline = dateTime(rev?.valid_until);
+        set("window-status", !deadline ? "未提供截止时间" : expiredWindow(data) ? "交易窗口已过 · 仅展示" : isFresh ? "可核对窗口内" : "历史窗口 · 仅展示");
+        set("deadline", deadline ? `截至 ${deadline}（新加坡时间）` : "");
+        const totalRatio = amount => amount != null && account.total_value > 0 ? pct(amount / account.total_value * 100) : "—";
+        set("observation", !account ? "暂无观察" : accountCurrent ? "当期观察 · 未确认" : "历史观察 · 未确认");
+        set("cash-ratio", account ? `${account.valuation_date} · 现金 ${totalRatio(account.cash_amount)}` : "");
         fatal.hidden = isFresh && !weeklyBaseline;
         fatal.textContent = isFresh && weeklyBaseline
           ? `最近一个完整交易周截至 ${data.freshness.data_end}。下次周更 ${dateTime(weekly.next_weekly_update)}（新加坡时间）。`
@@ -391,7 +524,7 @@
         if (rev) {
         set("target-date", rev.target_date);
         set("last-fill", execution.last_fill_session || "暂无");
-        const elapsed = execution.pending_session && Date.now() >= Date.parse(rev.valid_until);
+        const elapsed = execution.pending_session && expiredWindow(data);
         set("decision-title", elapsed ? "模型计划日已过" : execution.pending_session ? "模型调仓待成交" : "模型维持仓位");
         set("decision-copy", elapsed
           ? "本周快照无法证明此后模型或账户已成交。请核对后续运行与实际回执。"
@@ -405,15 +538,18 @@
         const shares = {
           a2: ["A2 · 中国权益", `${stateNames[rev.a2.state]} · 成长 ${pct(rev.a2.growth_pct, 0)}／价值 ${pct(rev.a2.value_pct, 0)}`],
           nasdaq: ["纳指 · 美国科技权益", "纳指 ETF"],
-          g3: ["G3 · 黄金与长债", `组内黄金 ${pct(rev.g3.gold_pct)}／长债 ${pct(100 - rev.g3.gold_pct)}`],
+          g3: ["G3 · 黄金与长债", `组内黄金 ${pct(rev.g3.gold_pct)}／长债 ${pct(100 - rev.g3.gold_pct)} · ${rev.g3.volatility_days}日波动窗口`],
         };
         set("sleeve-date", `${rev.target_date} 周度目标`);
+        $("comparison").innerHTML = [["目标风险预算","risk_budget_pct"],["目标资金权重","target_weight_pct"]].map(([label,key]) =>
+          `<p><b>${label}</b>${rev.groups.map(g => `<span>${shares[g.key][0].split(" ")[0]} ${pct(g[key],1)}</span>`).join("")}</p>
+          <div class="stack" aria-hidden="true">${rev.groups.map(g => `<i style="width:${Number(g[key])}%"></i>`).join("")}</div>`).join("");
         $("sleeve-list").innerHTML = rev.groups.map(group => {
           const [name, detail] = shares[group.key];
           return `<article class="sleeve">
             <h3>${name}</h3>
-            <div class="sleeve-values"><div><span>目标风险预算</span><strong>${pct(group.risk_budget_pct)}</strong></div>
-            <div><span>目标资金权重</span><strong>${pct(group.target_weight_pct)}</strong></div></div>
+            <div class="sleeve-values"><div><span>目标资金权重</span><strong>${pct(group.target_weight_pct)}</strong></div></div>
+            <p>风险预算 ${pct(group.risk_budget_pct)} · 风险贡献 ${pct(group.risk_contribution_pct)}</p>
             <p>${detail}</p>
           </article>`;
         }).join("");
@@ -430,11 +566,11 @@
         const positionsDate = weekly?.target_date || data.freshness.data_end;
         set("position-sessions", [
           positionsDate ? `周末交易日 ${positionsDate}` : "周末交易日",
-          accountDate ? `华宝估值 ${accountDate} · ${historical && !newerAccount ? "历史持仓" : "未确认"}` : "华宝持仓待更新",
+          accountDate ? `华宝估值 ${accountDate} · ${historical ? "历史持仓" : "未确认"}` : "华宝持仓待更新",
         ].join(" · "));
-        set("account-status", accountCurrent || newerAccount ? "持仓观察 · 未确认" : accountDate ? "历史持仓 · 未确认" : "暂无账户数据");
-        const accountWeightLabel = historical && !newerAccount ? "华宝历史仓位" : "华宝实际仓位";
-        const holdingAmountLabel = historical && !newerAccount ? "华宝历史持仓市值" : "华宝持仓市值";
+        set("account-status", accountCurrent ? "持仓观察 · 未确认" : accountDate ? "历史持仓 · 未确认" : "暂无账户数据");
+        const accountWeightLabel = historical ? "华宝历史仓位" : "华宝实际仓位";
+        const holdingAmountLabel = historical ? "华宝历史持仓市值" : "华宝持仓市值";
         set("account-legend", accountWeightLabel);
         set("holding-amount-heading", holdingAmountLabel);
 
@@ -450,9 +586,12 @@
           const actual = accountRows.get(item.asset);
           const details = actual?.etf_name ? esc(actual.etf_name) : "";
           const amount = actual?.actual_amount == null ? "—" : money(actual.actual_amount);
-          return `<tr><th scope="row">${esc(item.label)}${details ? `<small>${details}</small>` : ""}</th>
+          const deviation = accountCurrent && !newerAccount ? actual?.deviation_pp : null;
+          const tone = deviation > 0 ? "positive" : deviation < 0 ? "negative" : "missing";
+          return `<tr class="${target === 0 && actual?.actual_amount === 0 ? "is-zero" : ""}"><th scope="row">${esc(item.label)}${details ? `<small>${details}</small>` : ""}</th>
             <td>${weightBar(target, "theory", "本周信号目标")}
               ${weightBar(actual?.actual_weight_pct, "actual", accountWeightLabel)}</td>
+            <td class="holding-amount"><span class="holding-amount-label">相对目标偏差</span><span class="${tone}">${deviation == null ? "—" : signed(deviation, " pp")}</span></td>
             <td class="holding-amount"><span class="holding-amount-label">${holdingAmountLabel}</span><strong>${amount}</strong></td></tr>`;
         }).join("");
         const timing = [account?.observed_at && `读取 ${dateTime(account.observed_at)}`,
@@ -464,19 +603,23 @@
           : accountCurrent
             ? "华宝仓位为发布时观察值，未确认。"
             : "华宝仓位将在取得持仓观察后显示。");
-        if (accountCurrent && data.authority.revision >= 13) {
-          $("account-note").textContent += " 资产权重以扣除非策略持仓后的本金为分母。";
-        }
+        $("account-summary").innerHTML = account ? [
+          ["现金", account.cash_amount], ["非策略持仓", account.non_strategy_amount], ["资产合计", account.total_value]
+        ].map(([label,amount],i) => `<tr class="${i === 1 && amount > 0 ? "outside" : ""}"><th scope="row">${label}</th>
+          <td colspan="2">${totalRatio(amount)}</td><td class="holding-amount">${amount == null ? "—" : money(amount)}</td></tr>`).join("") : "";
         $("account-cash").hidden = !account;
-        if (account) set("account-cash",
-          `资产合计 ${money(account.total_value)} · 现金 ${money(account.cash_amount)} · 非策略持仓 ${money(account.non_strategy_amount)}`);
+        if (account) {
+          const maximum = accountCurrent && !newerAccount && account.max_abs_deviation_pct != null
+            ? `最大单项偏差 ${Number(account.max_abs_deviation_pct).toFixed(2)} pp。` : "";
+          set("account-cash", maximum + "现金和非策略持仓占总资产的比例按资产合计计算。策略仓位以扣除非策略持仓后的本金为分母。是否调仓须在本机核对全部持仓和现金。");
+        }
 
         if (rev) {
         $("model-weights").innerHTML = `<table><thead><tr><th scope="col">资产</th><th scope="col">本周理论目标</th><th scope="col">模型持仓</th>
-          <th scope="col">信号目标</th></tr></thead><tbody>${allocations.map(item => {
+          <th scope="col">权重差 (理论 − 持仓)</th><th scope="col">信号目标</th></tr></thead><tbody>${allocations.map(item => {
             const model = rev.weights[item.asset];
-            return `<tr><th scope="row">${esc(item.label)}</th><td>${pct(model.theoretical_pct)}</td><td>${pct(model.model_position_pct)}</td><td>${pct(model.signal_target_pct)}</td></tr>`;
-          }).join("")}</tbody></table>`;
+            return `<tr><th scope="row">${esc(item.label)}</th><td>${pct(model.theoretical_pct)}</td><td>${pct(model.model_position_pct)}</td><td>${signed(model.theoretical_pct - model.model_position_pct, " pp")}</td><td>${pct(model.signal_target_pct)}</td></tr>`;
+          }).join("")}</tbody><tfoot><tr><td colspan="5">单边资金转移量 = Σ|Δ| ÷ 2 = ${execution.reason === "initial_build" ? "—" : pct(execution.transfer_pct)} · 门槛 ${pct(execution.threshold_pct,0)}</td></tr></tfoot></table>`;
 
         const gateReasons = {
           execution_filter_pass: "达到门槛",
@@ -503,11 +646,12 @@
 
         const linePath = (points, x, y) => points.map((point, index) => `${index ? "L" : "M"}${x(point,index).toFixed(2)},${y(point,index).toFixed(2)}`).join(" ");
         const performanceAssets = data.performance.assets || {};
-        const activeAssets = new Set();
         const calendarWindows = data.performance.window_basis === "calendar_anniversary";
-        let activeHorizon = calendarWindows ? "3Y" : "ALL";
-        let performanceView = "positions";
-        let inspectedDate = null;
+        const horizons = data.performance.horizons;
+        if (!horizons[activeHorizon]?.points?.length || (!calendarWindows && horizons.ALL)) {
+          activeHorizon = calendarWindows && horizons["3Y"] ? "3Y" : horizons.ALL ? "ALL" : Object.keys(horizons)[0];
+        }
+        for (const asset of activeAssets) if (!performanceAssets[asset]?.horizons?.[activeHorizon]) activeAssets.delete(asset);
         const chart = $("performance-chart");
         const viewButtons = document.querySelectorAll("[data-performance-view]");
         const scaleButtons = document.querySelectorAll("[data-return-scale]");
@@ -515,8 +659,7 @@
         const positionLabels = new Map(data.allocation.items.map(item => [item.asset, item.label]));
         const horizonButtons = document.querySelectorAll("[data-horizon]");
         horizonButtons.forEach(button => {
-          button.hidden = !calendarWindows && button.dataset.horizon !== "ALL";
-          button.classList.toggle("active", button.dataset.horizon === activeHorizon);
+          button.hidden = !horizons[button.dataset?.horizon] || (!calendarWindows && button.dataset?.horizon !== activeHorizon);
         });
         set("performance-description", calendarWindows
           ? "1 年与 3 年按日历周年计算，休市时取前一交易日。累计收益从 0% 开始。"
@@ -524,10 +667,15 @@
         $("series-controls").hidden = !Object.keys(performanceAssets).length;
         $("asset-toggles").innerHTML = Object.entries(performanceAssets).map(([asset, metadata]) => {
           const color = assetColors[asset] || "#607d8b";
-          return `<button type="button" class="series-toggle" data-asset="${esc(asset)}" aria-pressed="false" style="--series-color:${color}" title="显示或隐藏 ${esc(metadata.label)} 的累计收益与回撤"><span class="series-dot"></span>${esc(metadata.label)}</button>`;
+          return `<button type="button" class="series-toggle${activeAssets.has(asset) ? " active" : ""}" data-asset="${esc(asset)}" aria-pressed="${activeAssets.has(asset)}" style="--series-color:${color}" title="显示或隐藏 ${esc(metadata.label)} 的累计收益与回撤"><span class="series-dot"></span>${esc(metadata.label)}</button>`;
         }).join("");
         function renderPerformance(horizon) {
-          const w = data.performance.horizons[horizon];
+          const w = horizons[horizon];
+          horizonButtons.forEach(button => {
+            const selected = button.dataset?.horizon === horizon;
+            button.classList.toggle("active", selected);
+            button.setAttribute("aria-pressed", String(selected));
+          });
           const toReturns = series => {
             const base = Number(series[0].index);
             return series.map(point => ({...point, returnPct: (Number(point.index) / base - 1) * 100}));
@@ -538,28 +686,36 @@
           const logarithmic = returnScale === "log";
           set("performance-return-legend", logarithmic ? "模型累计收益（对数纵轴）" : "模型累计收益");
           scaleButtons.forEach(button => {
-            const selected = button.dataset.returnScale === returnScale;
+            const selected = button.dataset?.returnScale === returnScale;
             button.classList.toggle("active", selected);
             button.setAttribute("aria-pressed", String(selected));
           });
           $("performance-views").hidden = !hasPositions;
-          $("performance-inspect").hidden = !hasPositions;
-          $("performance-charts").classList.toggle("has-position-history", hasPositions);
+          $("performance-inspect").hidden = false;
+          $("position-legend").hidden = !showPositions;
+          $("performance-inspect-positions").hidden = !hasPositions;
+          $("performance-charts").classList.toggle("has-position-history", true);
           $("drawdown-legend").hidden = showPositions;
           set("performance-title", showPositions ? "模型净值与仓位" : "模型净值与回撤");
           viewButtons.forEach(button => {
-            const selected = button.dataset.performanceView === performanceView;
+            const selected = button.dataset?.performanceView === performanceView;
             button.classList.toggle("active", selected);
             button.setAttribute("aria-pressed", String(selected));
           });
-          const elapsedDays = (Date.parse(w.end_date) - Date.parse(w.start_date)) / 86_400_000;
+          const elapsedDays = (Date.parse(last.date) - Date.parse(points[0].date)) / 86_400_000;
           const annualized = elapsedDays > 0 ? (Math.pow(1 + last.returnPct / 100, 365.25 / elapsedDays) - 1) * 100 : NaN;
+          const depth = Math.abs(Number(w.max_drawdown_pct));
+          set("calmar", `年化收益/最大回撤 ${depth && Number.isFinite(annualized) ? (annualized / depth).toFixed(2) : "—"}`);
           set("annualized-return", Number.isFinite(annualized) ? pct(annualized) : "—");
           set("period-return", pct(w.return_pct)); set("period-range", `${w.start_date} → ${w.end_date}`); set("max-drawdown", pct(w.max_drawdown_pct));
           set("drawdown-range", `${w.max_drawdown_peak_date} → ${w.max_drawdown_trough_date}`); set("current-drawdown", pct(w.current_drawdown_pct));
-          const visibleAssets = Object.keys(performanceAssets).filter(asset => activeAssets.has(asset));
+          const visibleAssets = Object.keys(performanceAssets).filter(asset =>
+            activeAssets.has(asset) && performanceAssets[asset].horizons?.[horizon]?.points?.length);
           const assetWindows = visibleAssets.map(asset => ({ asset, points: toReturns(performanceAssets[asset].horizons[horizon].points) }));
-          const W=1000,L=68,R=22,T=20,NB=238,DT=266,DB=352;
+          const W=1000, font=Math.max(12, Math.ceil(10.5*W/(chart.clientWidth || 900)));
+          const L=Math.max(68,4*font), R=22, T=Math.max(20,font), NB=238, DT=NB+2*font+16, DB=DT+Math.max(86,4*font);
+          chart.setAttribute("viewBox", `0 0 ${W} ${DB+2.6*font}`);
+          chart.style.fontSize = `${font}px`;
           // Log spacing applies to the rebased NAV, which is 1 + cumulative return.
           const scaleReturn = value => logarithmic ? Math.log1p(value / 100) * 100 : value;
           const unscaleReturn = value => logarithmic ? Math.expm1(value / 100) * 100 : value;
@@ -570,11 +726,11 @@
           const modelReturn=linePath(points,x,yReturn), dd=linePath(points,x,yDD), area=`${dd} L${x(last,points.length-1)},${DT} L${x(points[0],0)},${DT} Z`;
           const returnDigits=(unscaleReturn(nhi)-unscaleReturn(nlo))<10?1:0;
           const zeroY = yReturn({returnPct: 0});
-          const yTicks=[0,.33,.66,1].map(r=>{const v=unscaleReturn(nhi-r*(nhi-nlo)),y=T+r*(NB-T);if (Math.abs(y-zeroY)<12) return "";return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e5eae5"/><text x="${L-12}" y="${y+4}" text-anchor="end" fill="#7b877f" font-size="11">${pct(v, returnDigits)}</text>`}).join("");
-          const ids=[0,Math.floor((points.length-1)/2),points.length-1], xTicks=ids.map(i=>`<text x="${x(points[i],i)}" y="382" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#7b877f" font-size="11">${esc(points[i].date)}</text>`).join("");
+          const yTicks=[0,.33,.66,1].map(r=>{const v=unscaleReturn(nhi-r*(nhi-nlo)),y=T+r*(NB-T);if (Math.abs(y-zeroY)<1.75*font) return "";return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e5eae5"/><text x="${L-12}" y="${y+4}" text-anchor="end" fill="#7b877f" font-size="inherit">${pct(v, returnDigits)}</text>`}).join("");
+          const ids=[0,Math.floor((points.length-1)/2),points.length-1], xTicks=ids.map(i=>`<text x="${x(points[i],i)}" y="${DB+1.9*font}" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#7b877f" font-size="inherit">${esc(points[i].date)}</text>`).join("");
           const assetDrawdowns=assetWindows.map(series=>`<path d="${linePath(series.points,x,yDD)}" fill="none" stroke="${assetColors[series.asset]}" stroke-width="1.45" stroke-dasharray="5 4" opacity=".78"/>`).join("");
           const assetReturns=assetWindows.map(series=>`<path data-return-series="${esc(series.asset)}" d="${linePath(series.points,x,yReturn)}" fill="none" stroke="${assetColors[series.asset]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".84"/>`).join("");
-          const drawdownPlot = `<line x1="${L}" y1="${DT}" x2="${W-R}" y2="${DT}" stroke="#dfe5df"/><path d="${area}" fill="rgba(164,69,60,.16)"/>${assetDrawdowns}<path d="${dd}" fill="none" stroke="#a4453c" stroke-width="1.5"/><text x="${L-12}" y="${DT+4}" text-anchor="end" fill="#7b877f" font-size="11">0%</text><text x="${L-12}" y="${DB+4}" text-anchor="end" fill="#a4453c" font-size="11">${minDD.toFixed(0)}%</text>`;
+          const drawdownPlot = `<line x1="${L}" y1="${DT}" x2="${W-R}" y2="${DT}" stroke="#dfe5df"/><path d="${area}" fill="rgba(164,69,60,.16)"/>${assetDrawdowns}<path d="${dd}" fill="none" stroke="#a4453c" stroke-width="1.5"/><text x="${L-12}" y="${DT+4}" text-anchor="end" fill="#7b877f" font-size="inherit">0%</text><text x="${L-12}" y="${DB+4}" text-anchor="end" fill="#a4453c" font-size="inherit">${minDD.toFixed(0)}%</text>`;
           let lowerPlot = drawdownPlot;
           if (showPositions) {
             const first = points.findIndex(point => point.position_pct);
@@ -590,26 +746,26 @@
             }).join("");
             const ticks = [0, 50, 100].map(value => {
               const y = yWeight(value);
-              return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#dfe5df" opacity=".55"/><text x="${L-12}" y="${y+4}" text-anchor="end" fill="#67736c" font-size="11">${value}%</text>`;
+              return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#dfe5df" opacity=".55"/><text x="${L-12}" y="${y+4}" text-anchor="end" fill="#67736c" font-size="inherit">${value}%</text>`;
             }).join("");
-            lowerPlot = `<text x="${L}" y="${DT-8}" fill="#606e65" font-size="11">基础资产仓位</text>${layers}${ticks}`;
+            lowerPlot = `${layers}${ticks}`;
           }
-          chart.innerHTML=`${yTicks}<line data-return-baseline x1="${L}" y1="${zeroY}" x2="${W-R}" y2="${zeroY}" stroke="#789285" stroke-dasharray="4 4"/><text x="${L-12}" y="${zeroY+4}" text-anchor="end" fill="#506d5f" font-size="11">0%</text>${lowerPlot}${assetReturns}<path data-return-series="model" d="${modelReturn}" fill="none" stroke="#176b52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${xTicks}<g data-performance-cursor aria-hidden="true"></g>`;
+          chart.innerHTML=`${yTicks}<line data-return-baseline x1="${L}" y1="${zeroY}" x2="${W-R}" y2="${zeroY}" stroke="#789285" stroke-dasharray="4 4"/><text x="${L-12}" y="${zeroY+4}" text-anchor="end" fill="#506d5f" font-size="inherit">0%</text>${lowerPlot}${assetReturns}<path data-return-series="model" d="${modelReturn}" fill="none" stroke="#176b52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${xTicks}<g data-performance-cursor aria-hidden="true"></g>`;
           const scaleLabel = logarithmic ? "，净值使用对数纵轴" : "";
           const chartLabel = showPositions ? "模型累计收益与仓位" : "模型累计收益与回撤";
           chart.setAttribute("aria-label", chartLabel + scaleLabel + (hasPositions ? "，左右方向键选择日期" : ""));
-          if (!hasPositions) {
-            chart.removeAttribute("tabindex");
-            chart.onpointermove = chart.onpointerdown = chart.onkeydown = null;
-            chart.querySelector("[data-performance-cursor]").innerHTML = `<circle cx="${x(last, points.length-1)}" cy="${yReturn(last)}" r="4.5" fill="#176b52" stroke="#fff" stroke-width="2"/>`;
-            return;
-          }
           chart.setAttribute("tabindex", "0");
-          let activeIndex = -1;
-          function inspect(index) {
-            if (index === activeIndex) return;
-            activeIndex = index;
-            const point = points[index], cx = x(point, index);
+          const previous = points.findIndex(p => p.date === inspectedDate);
+          const select = scrub(chart, points, W, L, R, previous, (point,index) => {
+            const cx = x(point,index);
+            $("latest").hidden = point === last;
+            $("overlays").hidden = !assetWindows.length;
+            $("overlays").innerHTML = assetWindows.length ? `<dt>累计收益${showPositions ? "" : " / 回撤"}</dt>` +
+              assetWindows.map(({asset,points}) => {
+                const p = points[index]?.date === point.date ? points[index] : points.find(p => p.date === point.date);
+                const value = p ? pct(p.returnPct) + (showPositions ? "" : " / " + pct(p.drawdown_pct)) : "—";
+                return `<div><dt><i class="series-dot" style="--series-color:${assetColors[asset]}"></i>${esc(performanceAssets[asset].label)}</dt><dd>${value}</dd></div>`;
+              }).join("") : "";
             inspectedDate = point.date;
             chart.querySelector("[data-performance-cursor]").innerHTML = `<path d="M${cx},${T}V${NB} M${cx},${DT}V${DB}" stroke="#53675d" stroke-dasharray="5 4" pointer-events="none"/><circle cx="${cx}" cy="${yReturn(point)}" r="5" fill="#176b52" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
             $("performance-inspect-date").dateTime = point.date;
@@ -619,87 +775,136 @@
             $("performance-inspect-positions").innerHTML = point.position_pct
               ? positionAssets.map(([asset, color]) => `<div><dt><i class="series-dot" style="--series-color:${color}"></i>${esc(positionLabels.get(asset))}</dt><dd>${pct(point.position_pct[asset])}</dd></div>`).join("")
               : "<div><dt>仓位</dt><dd>建仓前</dd></div>";
-          }
-          function inspectPointer(event) {
-            const rect = chart.getBoundingClientRect();
-            const chartX = (event.clientX - rect.left) / rect.width * W;
-            const index = Math.round((chartX-L)/(W-L-R)*(points.length-1));
-            inspect(Math.max(0, Math.min(points.length-1, index)));
-          }
-          chart.onpointermove = event => { if (event.pointerType !== "touch") inspectPointer(event); };
-          chart.onpointerdown = inspectPointer;
-          chart.onkeydown = event => {
-            const index = {ArrowLeft: activeIndex-1, ArrowRight: activeIndex+1, Home: 0, End: points.length-1}[event.key];
-            if (index === undefined) return;
-            event.preventDefault();
-            inspect(Math.max(0, Math.min(points.length-1, index)));
-          };
-          const previousIndex = points.findIndex(point => point.date === inspectedDate);
-          inspect(previousIndex < 0 ? points.length-1 : previousIndex);
+          });
+          $("latest").onclick = () => select(points.length-1);
         }
-        horizonButtons.forEach(button=>button.onclick=()=>{horizonButtons.forEach(item=>item.classList.remove("active"));button.classList.add("active");activeHorizon=button.dataset.horizon;inspectedDate=null;renderPerformance(activeHorizon)});
+        horizonButtons.forEach(button => button.onclick = () => {
+          if (!horizons[button.dataset?.horizon]) return;
+          activeHorizon = button.dataset.horizon;
+          inspectedDate = null;
+          renderPerformance(activeHorizon);
+        });
         viewButtons.forEach(button => button.onclick = () => {
-          performanceView = button.dataset.performanceView;
+          performanceView = button.dataset?.performanceView;
           renderPerformance(activeHorizon);
         });
         scaleButtons.forEach(button => button.onclick = () => {
-          returnScale = button.dataset.returnScale;
+          returnScale = button.dataset?.returnScale;
           renderPerformance(activeHorizon);
         });
-        document.querySelectorAll("[data-asset]").forEach(button=>button.addEventListener("click",()=>{const asset=button.dataset.asset;if(activeAssets.has(asset)){activeAssets.delete(asset)}else{activeAssets.add(asset)}button.classList.toggle("active",activeAssets.has(asset));button.setAttribute("aria-pressed",String(activeAssets.has(asset)));renderPerformance(activeHorizon)}));
+        document.querySelectorAll("[data-asset]").forEach(button => button.onclick = () => {
+          const asset = button.dataset?.asset;
+          if (!performanceAssets[asset]) return;
+          if (activeAssets.has(asset)) activeAssets.delete(asset);
+          else activeAssets.add(asset);
+          button.classList.toggle("active", activeAssets.has(asset));
+          button.setAttribute("aria-pressed", String(activeAssets.has(asset)));
+          renderPerformance(activeHorizon);
+        });
         renderPerformance(activeHorizon);
 
+        observer?.disconnect();
+        if (resizeFrame != null) {
+          window.cancelAnimationFrame?.(resizeFrame);
+          resizeFrame = null;
+        }
+        if (window.ResizeObserver) {
+          let width = chart.clientWidth, bWidth = $("b0-chart").clientWidth;
+          const redraw = () => {
+            resizeFrame = null;
+            if (width !== chart.clientWidth) {
+              width = chart.clientWidth;
+              renderPerformance(activeHorizon);
+            }
+            if (bWidth !== $("b0-chart").clientWidth && data.b0?.series?.length) {
+              bWidth = $("b0-chart").clientWidth;
+              renderB0();
+            }
+          };
+          observer = new window.ResizeObserver(() => {
+            if (!window.requestAnimationFrame) return redraw();
+            if (resizeFrame == null) resizeFrame = window.requestAnimationFrame(redraw);
+          });
+          observer.observe(chart);
+          observer.observe($("b0-chart"));
+        }
         if (!data.b0?.series?.length) return;
         const {entry_growth:low, entry_value:high, exit_level:exit}=data.b0;
         const latestZ=data.b0.latest_z;
         set("latest-z", latestZ.toFixed(2));
         set("z-change", signed(data.b0.change, "σ"));
         set("holding-weeks", data.b0.state === "neutral" ? "中性配置" : `${data.b0.held_weeks} / ${data.b0.max_hold_weeks} 周`);
+        $("weeks").innerHTML = data.b0.state === "neutral" ? "" : Array.from({length:data.b0.max_hold_weeks},
+          (_,i) => `<i class="${i < data.b0.held_weeks ? "" : "future"}"></i>`).join("");
         function renderB0() {
-          const points=data.b0.series,W=760,L=48,R=18,T=18,B=266, vals=points.map(p=>Number(p.z)),lo=Math.min(low-.5,...vals)-.2,hi=Math.max(high+.5,...vals)+.2;
+          const svg = $("b0-chart"), font = Math.max(12,Math.ceil(10*760/(svg.clientWidth || 650)));
+          const points=data.b0.series,W=760,L=Math.max(88,Math.ceil(font*6.5)),R=18,T=18,B=266, vals=points.map(p=>Number(p.z)),lo=Math.min(low-.5,...vals)-.2,hi=Math.max(high+.5,...vals)+.2;
           const x=(_p,i)=>L+i/Math.max(points.length-1,1)*(W-L-R),y=p=>T+(hi-Number(p.z))/(hi-lo)*(B-T),yv=v=>T+(hi-v)/(hi-lo)*(B-T),path=linePath(points,x,y);
-          const levels=[{v:high,l:high+" 价值入场",c:"#a9661f"},{v:exit,l:exit+" 离场",c:"#8a948e"},{v:low,l:low+" 成长入场",c:"#39758c"}].map(o=>`<line x1="${L}" y1="${yv(o.v)}" x2="${W-R}" y2="${yv(o.v)}" stroke="${o.c}" stroke-dasharray="5 5"/><text x="${L+5}" y="${yv(o.v)-6}" fill="${o.c}" font-size="10">${o.l}</text>`).join("");
-          const last=points.at(-1),ids=[0,Math.floor((points.length-1)/2),points.length-1],dates=ids.map(i=>`<text x="${x(points[i],i)}" y="292" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#7b877f" font-size="10">${esc(points[i].date)}</text>`).join("");
-          $("b0-chart").innerHTML=`<rect x="${L}" y="${yv(high)}" width="${W-L-R}" height="${yv(low)-yv(high)}" fill="#f8faf7"/>${levels}<path d="${path}" fill="none" stroke="#176b52" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(last,points.length-1)}" cy="${y(last)}" r="5" fill="#176b52" stroke="#fff" stroke-width="2"/><text x="${x(last,points.length-1)-8}" y="${y(last)-11}" text-anchor="end" fill="#176b52" font-size="11" font-weight="700">${latestZ.toFixed(2)}</text>${dates}`;
+          const levels=[{v:high,l:high+" 价值入场",c:"#a9661f"},{v:exit,l:exit+" 离场",c:"#8a948e"},{v:low,l:low+" 成长入场",c:"#39758c"}].map(o=>`<line x1="${L}" y1="${yv(o.v)}" x2="${W-R}" y2="${yv(o.v)}" stroke="${o.c}" stroke-dasharray="5 5"/><text x="${L-6}" text-anchor="end" y="${yv(o.v)+4}" fill="${o.c}" font-size="${font}">${o.l}</text>`).join("");
+          const ids=[0,Math.floor((points.length-1)/2),points.length-1],dates=ids.map(i=>`<text x="${x(points[i],i)}" y="292" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#7b877f" font-size="${font}">${esc(points[i].date)}</text>`).join("");
+          svg.innerHTML=`<rect x="${L}" y="${T}" width="${W-L-R}" height="${yv(high)-T}" fill="#fcf3e5"/>
+            <rect x="${L}" y="${yv(low)}" width="${W-L-R}" height="${B-yv(low)}" fill="#e8f3f5"/>
+            ${levels}<path d="${path}" fill="none" stroke="#176b52" stroke-width="2.5"/>${dates}<g data-cursor></g>`;
+          scrub(svg, points, W, L, R, -1, (point,i) => {
+            const cx=x(point,i);
+            svg.querySelector("[data-cursor]").innerHTML=`<path d="M${cx},${T}V${B}" stroke="#53675d" stroke-dasharray="5 4"/><circle cx="${cx}" cy="${y(point)}" r="5" fill="#176b52"/>`;
+            set("b0-readout", `${point.date} · Z 值 ${signed(point.z)} · ${stateNames[point.state] || "—"}`);
+          });
         } renderB0();
       }
 
       let rebalanceExpiry;
-      function renderRebalance(plan, snapshot) {
+      function renderRebalance(plan, snapshot, state) {
         clearTimeout(rebalanceExpiry);
-        const state = window.rebalanceState(plan, snapshot);
         const names = {missing:"暂无计划", pending:"待本机核对", invalid:"计划不完整", satisfied:"无需调仓",
           expired:"已过有效期", model_changed:"信号已失配", holding_changed:"持仓需重新确认"};
+        const active = ["pending","satisfied"].includes(state);
+        const history = ["expired","model_changed","holding_changed"].includes(state);
+        $("plan").open = active;
+        $("plan").setAttribute("data-active", String(active));
         set("rebalance-status", names[state]);
-        const valid = ["pending", "satisfied"].includes(state);
-        const history = ["expired", "model_changed", "holding_changed"].includes(state);
         set("rebalance-title", history ? "历史金额记录" : "账户金额计划");
-        $("rebalance-table").hidden = !valid && !history;
-        if (!plan) {
-          set("rebalance-note", "确认持仓并生成账户计划后显示金额。");
-          $("rebalance-rows").innerHTML = "";
+        $("rebalance-table").hidden = !active && !history;
+        $("rebalance-kpis").hidden = !active;
+        $("expand-plan").hidden = !history;
+        $("rebalance-rows").innerHTML = $("rebalance-kpis").innerHTML = "";
+        $("plan-help").hidden = active || history;
+        if (!active && !history) {
+          set("rebalance-note", state === "invalid" ? "无法核验计划金额" : "尚无可核对的金额记录");
           return;
         }
-        if (!valid && !history) {
-          $("rebalance-rows").innerHTML = "";
-          set("rebalance-note", "计划已不可用。请在本机核对本周信号和最新持仓。");
-          return;
-        }
-        set("rebalance-note", `计划持仓日 ${plan.holding_date} · 有效至 ${dateTime(plan.valid_until)}（新加坡时间） · ${history ? "已失效，仅供核对，不能据此交易" : "发布时快照，执行前须在本机核对回执"}`);
-        const assetLabels = new Map(snapshot.allocation.items.map(row => [row.asset, row.label]));
-        $("rebalance-rows").innerHTML = plan.rows.map(row => {
-          const side = history ? "历史记录" : row.amount > 0 ? "买入" : row.amount < 0 ? "卖出" : "无需交易";
-          return `<tr><th scope="row">${esc(assetLabels.get(row.asset) || row.asset)}</th><td>${side}</td>
-            <td class="holding-amount"><span class="holding-amount-label">金额</span><strong>${money(history ? row.amount : Math.abs(row.amount))}</strong></td></tr>`;
+        set("rebalance-note", `计划持仓日 ${plan.holding_date} · ` + (active
+          ? "发布时快照，执行前须在本机核对并登记回执"
+          : `有效至 ${dateTime(plan.valid_until)} · ${names[state]}，仅供核对，不能据此交易`));
+        const labels = new Map(snapshot.allocation.items.map(row => [row.asset, row.label]));
+        const max = Math.max(...plan.rows.map(row => Math.abs(row.amount))) || 1;
+        let buys = 0, sells = 0;
+        $("rebalance-rows").innerHTML = plan.rows.map(({asset,amount}) => {
+          buys += Math.max(0,amount);
+          sells += Math.max(0,-amount);
+          const side = amount ? (history ? "历史" : "") + (amount > 0 ? "买入" : "卖出") : history ? "无变动" : "无需交易";
+          const tone = history || !amount ? "missing" : amount > 0 ? "positive" : "negative";
+          const bar = active ? `<div class="trade-track"><span class="${amount > 0 ? "buy" : "sell"}" style="${amount > 0 ? "left" : "right"}:50%;width:${50*Math.abs(amount)/max}%"></span></div>` : "";
+          return `<tr class="${amount ? "" : "is-zero"}"><th scope="row">${esc(labels.get(asset) || asset)}</th>
+            <td><span class="direction ${tone}">${side}</span>${bar}</td>
+            <td class="holding-amount"><span class="holding-amount-label">金额</span><strong class="${tone}">${amount > 0 ? "+" : ""}${money(amount)}</strong></td></tr>`;
         }).join("");
-        if (state === "pending" || state === "satisfied") {
-          rebalanceExpiry = setTimeout(() => renderRebalance(plan, snapshot),
-            Math.max(1, Date.parse(plan.valid_until) - Date.now()));
+        if (!active) return;
+        $("rebalance-kpis").innerHTML = `<div class="metric"><span>买入合计</span><strong class="positive">${money(buys)}</strong></div>
+          <div class="metric"><span>卖出合计</span><strong class="negative">${money(sells)}</strong></div>
+          <div class="metric"><span>净资金流（买入为正）</span><strong>${money(buys-sells)}</strong></div>
+          <div class="metric"><span>计划有效截止时间（新加坡）</span><strong>${dateTime(plan.valid_until)}</strong><small id="remaining"></small></div>`;
+        function tick() {
+          const ms = Date.parse(plan.valid_until) - Date.now();
+          if (ms <= 0) return renderRebalance(plan, snapshot, "expired");
+          set("remaining", `剩余约 ${Math.ceil(ms/60000)} 分钟`);
+          rebalanceExpiry = setTimeout(tick, Math.min(ms,60000));
         }
+        tick();
       }
 
       let loading = false;
-      let displayed = false;
+      let fingerprint;
       async function reload() {
         if (loading) return;
         loading = true;
@@ -715,18 +920,27 @@
           if (data.authority?.status !== "passed" || !data.freshness?.data_end ||
               !calendar.closes?.length || !data.performance?.horizons || !data.allocation?.items ||
               (data.authority.revision === 14 && !data.rev14?.weights)) throw new Error("快照验证失败");
-          render(data, calendar);
-          const fresh = window.assessFreshness(data, calendar).modelFresh;
-          renderRebalance(fresh ? await rebalance : null, data);
-          displayed = true;
-          set("refresh-feedback", "已加载已发布数据");
-        } catch {
-          renderRebalance(null, {});
-          set("refresh-feedback", "重新加载失败，金额已隐藏，请稍后重试");
-          if (!displayed) {
-            fatal.hidden = false;
-            fatal.textContent = "暂时无法读取已发布的组合快照。";
+          const plan = await rebalance;
+          const freshness = window.assessFreshness(data, calendar);
+          let state = window.rebalanceState(plan, data);
+          if (!freshness.modelFresh && ["pending","satisfied"].includes(state)) state = "model_changed";
+          const next = JSON.stringify([data, plan, freshness, expiredWindow(data), Date.now() >= Date.parse((data.weekly || data.rev14)?.next_weekly_update), state]);
+          if (next === fingerprint) {
+            const time = new Date().toLocaleTimeString("zh-CN", {timeZone:"Asia/Singapore",hour:"2-digit",minute:"2-digit"});
+            set("refresh-feedback", `已核对最新快照 · ${time}`);
+          } else {
+            render(data, calendar);
+            renderRebalance(plan, data, state);
+            fingerprint = next;
+            set("refresh-feedback", "已加载已发布数据");
           }
+        } catch {
+          fingerprint = null;
+          renderRebalance(null, {}, "missing");
+          set("refresh-feedback", "重新加载失败，计划金额已隐藏，请稍后重试");
+          fatal.hidden = false;
+          fatal.setAttribute("data-tone", "error");
+          fatal.textContent = "暂时无法核验已发布的组合快照。";
         } finally {
           $("manual-refresh").disabled = false;
           loading = false;
