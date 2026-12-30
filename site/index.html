@@ -382,7 +382,7 @@
 
     <div class="two-column" id="strategy-panels">
       <section class="panel" aria-labelledby="b0-title">
-        <div class="panel-head"><div><div class="eyebrow">A2 · 成长与价值</div><h2 id="b0-title">风格切换</h2><p>虚线标示本策略的入场和离场阈值。</p></div><code>最近 52 周</code></div>
+        <div class="panel-head"><div><div class="eyebrow">A2 · 成长与价值</div><h2 id="b0-title">风格切换</h2><p id="b0-note">虚线标示本策略的入场和离场阈值。</p></div><code>最近 52 周</code></div>
         <div class="b0-summary"><strong class="z-value" id="latest-z">—</strong><div class="z-meta"><strong id="z-change">—</strong><small>较上周变化</small></div><div class="week-meta"><strong id="holding-weeks">—</strong><small>当前风格持有期</small><div id="weeks"></div></div></div>
         <div id="b0-readout" aria-live="polite"></div><div class="chart-wrap"><svg tabindex="0" id="b0-chart" viewBox="0 0 760 300" role="img" aria-label="A2 周度 Z 值"></svg></div>
       </section>
@@ -552,6 +552,7 @@
               <div>${esc(g.volatility_days)}日金价年化波动与缩放
                 <strong>${pct(g.annualized_gold_volatility_pct)} <span>缩放系数 ${Number(g.volatility_multiplier).toFixed(2)}×</span></strong>
                 组内黄金目标 ${pct(g.gold_pct)}</div>
+              ${g.rate_gold_pct == null ? "" : `<div>黄金两路分别封顶后等权<strong>利率 ${pct(g.rate_gold_pct)} · 动量 ${pct(g.momentum_gold_pct)}</strong>其余配置长债</div>`}
             </div><small>美元金价 $${Number(g.gold_usd).toFixed(2)}（${esc(g.gold_date)}） · 利率观测日 ${esc(g.rate_date)}</small>`;
         }
         $("health-strip").hidden = !health;
@@ -570,6 +571,10 @@
       function render(data, calendar) {
         renderDiagnostics(data);
         const rev = data.rev14;
+        const isOrder = data.authority.revision === 16;
+        const styleSignal = isOrder && rev ? (rev.a2.vote_score == null
+          ? "反转优先 · " + stateNames[rev.a2.state]
+          : `20 日投票 ${rev.a2.vote_score > 0 ? "+" : ""}${rev.a2.vote_score} · ${rev.a2.vote_score === 0 ? "平票" : rev.a2.vote_score > 0 ? "成长" : "价值"}`) : null;
         const weekly = data.weekly || rev;
         const assetColors = Object.fromEntries(data.allocation.items.map(({asset}, i) =>
           [asset, Object.hasOwn(palette, asset) ? palette[asset] : `hsl(${(137*i)%360} 47% 40%)`]));
@@ -585,7 +590,7 @@
         const newerAccount = Boolean(account && account.valuation_date > data.freshness.data_end
           && data.account_publication?.mode === "historical_observation");
         const accountRows = new Map((account?.rows || []).map(row => [row.asset, row]));
-        set("release-label", `Rev${data.authority.revision} ／ NautilusTrader`);
+        set("release-label", `${isOrder ? "Order · " : ""}Rev${data.authority.revision} ／ NautilusTrader`);
         $("freshness-status").closest(".freshness-line").style.color = isFresh ? "" : "var(--muted)";
         set("freshness-status", historicalModel ? "历史快照" : isFresh ? (weeklyBaseline ? "周更切换快照" : "本周快照已校验") : "等待下一次周更");
         set("data-end", data.freshness.data_end);
@@ -608,7 +613,10 @@
           : `下期周度快照发布前，继续展示截至 ${data.freshness.data_end} 的数据。`;
         $("sleeve-list").closest("section").hidden = !rev;
         $("execution-title").closest("section").hidden = !rev;
-        set("b0-title", "风格切换");
+        set("b0-title", isOrder ? "反转状态与风格投票" : "风格切换");
+        $("b0-note").textContent = isOrder
+          ? "虚线标出反转阈值。未触发反转时，比较 21 个收盘价比的 210 对先后变化。"
+          : "虚线标示本策略的入场和离场阈值。";
         $("b0-title").previousElementSibling.textContent = rev ? "A2 · 成长与价值" : "B0 · 成长与价值";
 
         if (rev) {
@@ -626,7 +634,7 @@
         set("execution-detail", elapsed ? "待下期核对" : execution.pending_session ? `下一批次 ${execution.pending_session}` : "当前无待成交批次");
 
         const shares = {
-          a2: ["A2 · 中国权益", `${stateNames[rev.a2.state]} · 成长 ${pct(rev.a2.growth_pct, 0)}／价值 ${pct(rev.a2.value_pct, 0)}`],
+          a2: [isOrder ? "A股 · 中国权益" : "A2 · 中国权益", `${styleSignal || stateNames[rev.a2.state]} · 成长 ${pct(rev.a2.growth_pct, 0)}／价值 ${pct(rev.a2.value_pct, 0)}`],
           nasdaq: ["纳指 · 美国科技权益", "纳指 ETF"],
           g3: ["G3 · 黄金与长债", `组内黄金 ${pct(rev.g3.gold_pct)}／长债 ${pct(100 - rev.g3.gold_pct)} · ${rev.g3.volatility_days}日波动窗口`],
         };
@@ -923,7 +931,7 @@
         const latestZ=data.b0.latest_z;
         set("latest-z", latestZ.toFixed(2));
         set("z-change", signed(data.b0.change, "σ"));
-        set("holding-weeks", data.b0.state === "neutral" ? "中性配置" : `${data.b0.held_weeks} / ${data.b0.max_hold_weeks} 周`);
+        set("holding-weeks", data.b0.state === "neutral" ? (styleSignal || "中性配置") : `${data.b0.held_weeks} / ${data.b0.max_hold_weeks} 周`);
         $("weeks").innerHTML = data.b0.state === "neutral" ? "" : Array.from({length:data.b0.max_hold_weeks},
           (_,i) => `<i class="${i < data.b0.held_weeks ? "" : "future"}"></i>`).join("");
         function renderB0() {
@@ -1009,7 +1017,8 @@
           const [data, calendar] = await Promise.all(responses.map(response => response.json()));
           if (data.authority?.status !== "passed" || !data.freshness?.data_end ||
               !calendar.closes?.length || !data.performance?.horizons || !data.allocation?.items ||
-              (data.authority.revision === 14 && !data.rev14?.weights)) throw new Error("快照验证失败");
+              ([14, 16].includes(data.authority.revision) && !data.rev14?.weights) ||
+              (data.authority.revision === 16 && data.rev14?.a2?.vote_days !== 20)) throw new Error("快照验证失败");
           const plan = await rebalance;
           const freshness = window.assessFreshness(data, calendar);
           let state = window.rebalanceState(plan, data);

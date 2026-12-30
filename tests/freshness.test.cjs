@@ -232,3 +232,21 @@ test('optional diagnostics follow snapshot changes and distinguish aligned and f
   await reload();
   for (const id of panels) assert.equal(element(id).hidden, true);
 });
+
+test('Order distinguishes the neutral vote from an active reversal', async () => {
+  const {element, data, reload} = await preview();
+  data.authority.revision = 16;
+  Object.assign(data.rev14.a2, {state:'neutral', vote_score:32, vote_days:20, growth_pct:100, value_pct:0});
+  data.b0.state = 'neutral';
+  await reload();
+  assert.match(element('release-label').textContent, /Order · Rev16/);
+  assert.match(element('sleeve-list').innerHTML, /20 日投票 \+32 · 成长/);
+  assert.match(element('holding-weeks').textContent, /投票/);
+  Object.assign(data.rev14.a2, {state:'value', vote_score:null, growth_pct:0, value_pct:100});
+  data.b0.state = 'value';
+  await reload();
+  assert.match(element('sleeve-list').innerHTML, /反转优先 · 价值/);
+  delete data.rev14.a2.vote_days;
+  await reload();
+  assert.match(element('refresh-feedback').textContent, /重新加载失败/);
+});

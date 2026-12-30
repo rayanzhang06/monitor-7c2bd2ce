@@ -105,6 +105,17 @@ def validate_display(snapshot):
     details = snapshot.get('rev14', {})
     if (details or authority['revision'] == 14) and set(details.get('weights', {})) != assets:
         raise ValueError('missing strategy weights')
+    if authority['revision'] == 16:
+        a, g = details.get('a2', {}), details.get('g3', {})
+        vote = a.get('vote_score')
+        if (assets != ASSETS or a.get('vote_days') != 20 or 'vote_score' not in a
+                or a.get('state') not in ('neutral', 'growth', 'value')
+                or (vote is not None) != (a['state'] == 'neutral')
+                or (vote is not None and (type(vote) is not int or abs(vote) > 210))
+                or any(not finite(g.get(k)) or not 0 <= g[k] <= 100
+                       for k in ('rate_gold_pct', 'momentum_gold_pct', 'gold_pct'))
+                or abs(g['gold_pct'] - (g['rate_gold_pct'] + g['momentum_gold_pct']) / 2) > 1e-7):
+            raise ValueError('invalid Order diagnostics')
     account = snapshot['account']
     if account is None:
         if snapshot.get('visibility') != 'model_only':
