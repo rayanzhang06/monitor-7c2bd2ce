@@ -96,6 +96,8 @@ test('render the weekly model with six assets and no strategy-specific panels', 
   assert.equal(element('refresh-feedback').textContent, '已加载已发布数据');
   assert.equal(element('b0-title').hidden, true);
   assert.equal(element('execution-title').hidden, true);
+  assert.equal(element('transfer-gauge').hidden, true);
+  assert.equal(element('gate-link').hidden, true);
   assert.match(element('position-rows').innerHTML, /第六项资产/);
   assert.match(element('asset-toggles').innerHTML, /第六项资产/);
 });
@@ -179,15 +181,37 @@ test('chart controls and inspection survive unchanged and revised snapshots', as
 
 test('stale observations suppress both deviation and maximum even with populated values', async () => {
   const {element,data,reload} = await preview();
+  assert.equal(element('holdings')['data-account'],'current');
   assert.match(element('position-rows').innerHTML,/class="positive">\+2\.37 pp/);
   assert.match(element('position-rows').innerHTML,/class="negative">-2\.37 pp/);
   assert.match(element('position-rows').innerHTML,/class="missing">[+]?0\.00 pp/);
   assert.match(element('account-cash').textContent,/最大单项偏差/);
   data.account.status = 'stale';
   await reload();
+  assert.equal(element('holdings')['data-account'],'historical');
+  assert.match(element('account-status').textContent,/暂停偏差对比/);
   assert.doesNotMatch(element('position-rows').innerHTML,/2\.37 pp/);
   assert.match(element('position-rows').innerHTML,/相对目标偏差<\/span><span class="missing">—/);
   assert.doesNotMatch(element('account-cash').textContent,/最大单项偏差/);
+  data.account = null;
+  await reload();
+  assert.equal(element('holdings')['data-account'],'missing');
+  assert.equal(element('observed-key').hidden,true);
+  assert.equal(element('account-summary').innerHTML,'');
+});
+
+test('overview reflects the supplied transfer and hides the gauge on initial build', async () => {
+  const {element,data,reload} = await preview();
+  const execution = data.rev14.execution;
+  Object.assign(execution, {transfer_pct:7.25, threshold_pct:5, reason:'execution_filter_pass'});
+  await reload();
+  assert.equal(element('transfer-gauge').hidden,false);
+  assert.equal(element('gauge-value').textContent,'7.25%');
+  assert.equal(element('gauge-value').textContent,element('gate-value').textContent);
+  assert.match(element('gauge-limit').textContent,/5%/);
+  execution.reason = 'initial_build';
+  await reload();
+  assert.equal(element('transfer-gauge').hidden,true);
 });
 
 test('pending plan expands with totals and expires without a content change', async () => {

@@ -6,288 +6,369 @@
   <title>组合工作台</title>
   <style>
     :root {
-      --canvas: #f2f4f1; --surface: #fff; --soft: #f8faf7; --ink: #17221d;
-      --muted: #67736c; --quiet: #8a948e; --line: #dfe5df; --green: #176b52;
-      --blue: #39758c; --amber: #a9661f; --red: #a4453c; --red-soft: #f8e9e7;
-      --theory: #b98539; --actual: #397b84; --buy: #207354; --sell: #ad5148;
-      --shadow: 0 18px 55px rgba(29,48,39,.07); --radius: 20px;
-      --sans: "Avenir Next", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
-      --mono: "SFMono-Regular", "Cascadia Code", Menlo, monospace; color-scheme: light;
+      --canvas: #f2f5f4; --surface: #fff; --soft: #f5f8f7; --ink: #142b26;
+      --muted: #536760; --line: #e2eae6; --green: #096550; --mint: #92efd0;
+      --amber: #895519; --red: #a23b35; --theory: #c08b39; --actual: #197d70;
+      --buy: var(--green); --sell: var(--red);
+      --radius: 16px; --gap: 18px; --pad: clamp(18px, 2.3vw, 30px); --bar: 70px;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: "SFMono-Regular", Menlo, Consolas, monospace;
+      color-scheme: light;
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    html { scroll-behavior: smooth; }
-    body { margin: 0; min-width: 320px; color: var(--ink); background: var(--canvas); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
-    button, summary { font: inherit; }
-    button:focus-visible, summary:focus-visible { outline: 3px solid rgba(23,107,82,.22); outline-offset: 3px; }
-    .page { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 34px 0 56px; }
-    .masthead { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 28px; align-items: end; margin-bottom: 24px; }
-    .kicker { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
-    .kicker::before { content: ""; width: 24px; height: 2px; background: currentColor; }
-    h1, h2, h3, p { margin-top: 0; }
-    h1 { margin-bottom: 7px; font-size: clamp(34px,4.8vw,58px); font-weight: 650; line-height: 1.02; letter-spacing: -.055em; }
-    .subtitle { max-width: 670px; margin-bottom: 0; color: var(--muted); font-size: 14px; }
-    .freshness { min-width: 260px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 15px; background: rgba(255,255,255,.62); text-align: right; }
-    .freshness-line { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 4px; color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .08em; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 5px rgba(23,107,82,.1); }
-    .freshness strong { display: block; font-size: 21px; font-weight: 650; letter-spacing: -.02em; }
-    .freshness small { color: var(--muted); }
-    .refresh-controls { margin-top: 8px; }
-    .refresh-controls button { background: var(--surface); color: var(--green); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 12px; }
-    #refresh-feedback { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
-    #refresh-feedback:empty { display: none; }
-    .fatal { margin-bottom: 18px; padding: 15px 17px; border: 1px solid #e8bcb7; border-radius: 14px; color: var(--red); background: var(--red-soft); }
-    .decision-strip { display: grid; grid-template-columns: 1fr 1.55fr; overflow: hidden; margin-bottom: 16px; border: 1px solid #19382f; border-radius: var(--radius); color: #f4faf6; background: #19382f; box-shadow: var(--shadow); }
-    .decision-main { padding: 24px 26px; }
-    .eyebrow { margin-bottom: 8px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
-    .decision-main .eyebrow { color: rgba(244,250,246,.62); }
-    .decision-main h2 { margin-bottom: 8px; font-size: clamp(25px,3vw,38px); font-weight: 620; line-height: 1.12; letter-spacing: -.035em; }
-    .decision-main p { max-width: 680px; margin-bottom: 0; color: rgba(244,250,246,.72); font-size: 13px; }
-    .decision-side { display: grid; grid-template-columns: repeat(3,1fr); border-left: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.04); }
-    .decision-stat { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 20px; }
-    .decision-stat + .decision-stat { border-left: 1px solid rgba(255,255,255,.13); }
-    .decision-stat span { margin-bottom: 4px; color: rgba(244,250,246,.58); font-size: 10px; letter-spacing: .1em; }
-    .decision-stat strong { font-size: 15px; font-weight: 650; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-    .decision-stat small { overflow: hidden; color: rgba(244,250,246,.68); font-size: 11px; white-space: normal; }
-    .panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-    .panel-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; padding: 21px 22px 0; }
-    .panel-head h2 { margin-bottom: 4px; font-size: 18px; font-weight: 680; letter-spacing: -.025em; }
-    .panel-head p { margin-bottom: 0; color: var(--muted); font-size: 12px; }
-    .panel-head code { font-family: var(--mono); color: var(--quiet); font-size: 10px; }
-    .horizon-tabs { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
-    .horizon-tabs button { min-width: 48px; padding: 6px 9px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; cursor: pointer; font-size: 11px; font-weight: 700; }
-    .horizon-tabs button.active { color: var(--green); background: var(--surface); box-shadow: 0 1px 4px rgba(22,56,43,.1); }
-    .performance-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-    .performance-controls .horizon-tabs { flex-shrink: 0; }
-    .performance-panel { margin-bottom: 16px; }
-    .metric-row { display: grid; grid-template-columns: repeat(4,1fr); margin: 20px 22px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-    .metric { min-width: 0; padding: 14px 16px; }
-    .metric:first-child { padding-left: 0; }
-    .metric + .metric { border-left: 1px solid var(--line); }
-    .metric span { display: block; margin-bottom: 2px; color: var(--muted); font-size: 10px; letter-spacing: .08em; }
-    .metric strong { display: block; font-size: 25px; font-weight: 650; line-height: 1.2; letter-spacing: -.035em; }
-    .metric small { display: block; overflow: hidden; margin-top: 3px; color: var(--quiet); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-    .metric .negative { color: var(--red); }
-    .chart-wrap { min-width: 0; padding: 16px 18px 14px; }
-    .chart-wrap svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: visible; }
-    .chart-legend { display: flex; gap: 18px; align-items: center; padding: 0 4px 4px; color: var(--muted); font-size: 10px; }
-    .chart-legend .horizon-tabs { margin: 0 0 0 auto; }
-    .performance-charts.has-position-history { display: grid; grid-template-columns: minmax(0, 1fr) minmax(196px, 22%); gap: 14px; align-items: center; }
-    #performance-chart:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-    #performance-chart[tabindex] { cursor: crosshair; }
-    .performance-inspect { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
-    .performance-inspect time { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .performance-inspect dl { display: grid; gap: 4px; margin: 7px 0 0; font-size: 11px; }
-    .performance-inspect dl + dl { border-top: 1px solid var(--line); padding-top: 7px; }
-    .performance-inspect dl div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .performance-inspect dt { color: var(--muted); }
-    .performance-inspect dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
-    .performance-inspect .series-dot { display: inline-block; margin-right: 5px; opacity: 1; }
-    .legend-item { display: flex; align-items: center; gap: 6px; }
-    .legend-line { width: 18px; height: 2px; background: var(--green); }
-    .legend-area { width: 18px; height: 8px; border-radius: 2px; background: rgba(164,69,60,.18); }
-    .series-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 22px 0; }
-    .series-controls-label { margin-right: 2px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .06em; }
-    .asset-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
-    .series-toggle { display: inline-flex; gap: 6px; align-items: center; padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--soft); cursor: pointer; font-size: 10px; font-weight: 650; }
-    .series-toggle:hover { border-color: var(--quiet); }
-    .series-toggle.active { border-color: var(--series-color); color: var(--series-color); background: var(--surface); box-shadow: 0 1px 4px rgba(22,56,43,.09); }
-    .series-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--series-color); opacity: .58; }
-    .series-toggle.active .series-dot { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-color) 13%, transparent); }
-    .two-column { display: grid; grid-template-columns: minmax(0,1.24fr) minmax(360px,.76fr); gap: 16px; margin-bottom: 16px; }
-    .b0-summary { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; margin: 18px 22px 0; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-    .z-value { font-size: 36px; font-weight: 650; line-height: 1; letter-spacing: -.055em; }
-    .z-meta strong, .week-meta strong { display: block; font-size: 13px; }
-    .z-meta small, .week-meta small { color: var(--muted); font-size: 10px; }
-    .week-meta { text-align: right; }
-    .account-status { display: inline-flex; padding: 6px 10px; border-radius: 999px; color: var(--amber); background: #fbf0df; font-size: 10px; font-weight: 750; white-space: nowrap; }
-    .position-panel, .sleeve-panel { margin-bottom: 16px; }
-    .position-legend { display: flex; flex-wrap: wrap; gap: 9px 20px; margin: 17px 22px 12px; color: var(--muted); font-size: 12px; }
-    .position-legend span { display: inline-flex; align-items: center; gap: 7px; }
-    .swatch { display: inline-block; width: 14px; height: 5px; border-radius: 2px; }
-    .theory { background-color: var(--theory); }
-    .actual { background-color: var(--actual); }
-    .buy { background-color: var(--buy); }
-    .sell { background-color: var(--sell); }
-    .position-table-wrap { padding: 0 22px; }
-    .position-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
-    .position-table th, .position-table td { padding: 12px 14px; text-align: left; vertical-align: middle; }
-    .position-table thead { color: var(--muted); background: var(--soft); font-size: 11px; }
-    .position-table thead th:first-child { width: 24%; }
-    .position-table thead th:last-child { width: 25%; }
+    html { scroll-padding-top: calc(var(--bar) + 12px); }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 14px/1.55 var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    h1, h2, h3, strong, th, b { font-weight: 600; }
+    h1, h2 { font-size: 20px; line-height: 1.35; letter-spacing: -.025em; }
+    button, summary { font: inherit; color: inherit; cursor: pointer; }
+    button { background: transparent; border: 0; padding: 0; }
+    a { color: inherit; text-decoration: none; }
+    a, button, summary { touch-action: manipulation; transition: color .15s, background-color .15s; }
+    :focus-visible { outline: 3px solid #268d78; outline-offset: 3px; }
+    .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .page { width: min(1220px, 100% - 64px); margin-inline: auto; }
+    main { padding-bottom: 42px; }
+    .masthead { position: sticky; inset-block-start: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .bar, h1, nav, .refresh-controls, #manual-refresh, .freshness, .freshness-line { display: flex; align-items: center; }
+    .bar { justify-content: space-between; height: var(--bar); gap: 16px; white-space: nowrap; }
+    h1 { gap: 10px; }
+    nav { height: 100%; gap: clamp(18px, 2.6vw, 38px); }
+    nav a { display: grid; place-items: center; position: relative; height: 100%; color: var(--muted); font-weight: 500; }
+    nav a:hover, nav a[aria-current] { color: var(--green); }
+    nav a[aria-current] { font-weight: 650; }
+    nav a[aria-current]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; background: var(--green); border-radius: 2px 2px 0 0; }
+    .refresh-controls { position: relative; gap: 16px; color: var(--muted); font-size: 13px; }
+    #manual-refresh { min-height: 38px; gap: 6px; padding-inline: 12px; color: var(--green); font-weight: 550; border-radius: 9px; background: #edf5f1; }
+    #manual-refresh:hover, .copy:hover, #latest:hover { background: #dfeee7; }
+    #manual-refresh:disabled { cursor: progress; }
+    #manual-refresh:disabled svg { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #refresh-feedback { position: fixed; top: calc(var(--bar) + 8px); right: max(16px, (100% - 1220px)/2); max-width: calc(100% - 32px); white-space: normal; background: var(--ink); color: white; border-radius: 8px; padding: 8px 12px; opacity: 0; pointer-events: none; }
+    #refresh-feedback.show { animation: feedback 2.8s both; }
+    @keyframes feedback { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+    .freshness { flex-wrap: wrap; gap: 6px 18px; min-height: 62px; padding: 14px 0; font-size: 13px; color: var(--muted); }
+    .freshness-line { gap: 9px; }
+    .freshness-line strong { color: var(--ink); }
+    #freshness-status { border-left: 1px solid #c5d3cf; padding-left: 12px; margin-left: 4px; }
+    #freshness-detail { margin-left: auto; }
+    #fill-note, .account-status, .fill-badge { color: var(--amber); }
+    #fill-note { text-decoration: underline; text-underline-offset: 3px; }
+    .fatal { margin-bottom: var(--gap); padding: 12px 16px; border-radius: 10px; color: var(--red); background: #fcebe8; }
+    .fatal[data-tone="info"], .fatal[data-tone="warn"], .outside { background: #fff3dc; color: #76460f; }
+
+    /* A single readout for the model, with account observations kept separate. */
+    .decision-strip { display: grid; grid-template-columns: 1fr auto 1.4fr; gap: clamp(20px, 3.6vw, 56px); align-items: center; padding: 26px var(--pad); background: #103c34; color: white; border-radius: var(--radius); }
+    .eyebrow { color: var(--muted); font-size: 13px; font-weight: 500; margin-bottom: 7px; }
+    .decision-main .eyebrow { color: #b9ddd1; }
+    .decision-main h2 { font-size: clamp(28px, 2.5vw, 36px); line-height: 1.25; letter-spacing: -.035em; }
+    .decision-main p { margin-top: 8px; color: #deece7; text-wrap: balance; }
+    #gate-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding-block: 5px; font-size: 13px; color: var(--mint); font-weight: 550; }
+    #gate-link:hover { color: white; }
+    #gate-link svg { width: 16px; }
+    #transfer-gauge { position: relative; width: clamp(170px, 16vw, 218px); text-align: center; color: #bfdbd3; }
+    #transfer-gauge svg { display: block; width: 100%; }
+    #transfer-gauge div { position: absolute; width: 100%; top: 37%; font-size: 12px; }
+    #gauge-value { display: block; font-weight: 500; font-size: clamp(25px, 2.25vw, 32px); color: white; letter-spacing: -.035em; line-height: 1.3; }
+    #gauge-limit { display: block; font-size: 13px; margin-top: -10px; }
+    .decision-side { padding-left: clamp(20px, 3vw, 42px); border-left: 1px solid #ffffff29; }
+    .decision-stat { display: grid; align-items: center; gap: 2px 12px; grid-template-columns: 1fr 1fr 1.35fr; min-height: 50px; padding-block: 9px; }
+    .decision-stat + .decision-stat { border-top: 1px solid #ffffff21; }
+    .decision-stat span { display: flex; align-items: center; gap: 10px; font-size: 13px; white-space: nowrap; color: #d5e9e3; }
+    .decision-stat svg { color: #9cd7c4; }
+    .decision-stat strong { font-size: 15px; font-weight: 550; }
+    .decision-stat small { color: #bad8cf; font-size: 12px; text-align: right; }
+    .decision-stat b { font-weight: inherit; }
+    .decision-strip:has(#transfer-gauge[hidden]) { grid-template-columns: 1fr 1fr; }
+    .panel, #plan[open], #evidence[open] { min-width: 0; background: var(--surface); border-radius: var(--radius); }
+    .panel, #plan[open], #strategy, #evidence[open], .two-column { margin-top: var(--gap); }
+    #plan:not([open]) + #strategy, #plan:not([open]) + #strategy > :first-child { margin-top: 0; }
+    .panel { padding: 24px var(--pad); }
+    .panel-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 20px; }
+    .panel-head p, .position-footer, #plan-help, .gate p, .hint, .page-foot, .panel-head code { font: 13px/1.6 var(--sans); color: var(--muted); }
+    .panel-head p { margin-top: 5px; }
+    .panel-head code { flex: none; }
+    .position-panel .panel-head { align-items: center; }
+    .account-status { font-size: 13px; font-weight: 500; }
+    #position-sessions:not(:empty)::after { content: " · "; }
+    .position-legend, .position-legend span { display: flex; gap: 8px; align-items: center; }
+    .position-legend { flex-wrap: wrap; gap: 6px 20px; color: var(--muted); font-size: 13px; }
+    .swatch { width: 17px; height: 6px; border-radius: 3px; }
+    .theory { background: var(--theory); }
+    .actual { background: var(--actual); }
+    .position-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    .position-table :is(th,td) { padding: 12px 14px; }
+    .position-table thead { background: var(--soft); color: var(--muted); font-size: 13px; }
+    .position-table thead th { font-weight: 500; padding-block: 9px; }
+    .position-table thead th:first-child { border-radius: 8px 0 0 8px; }
+    .position-table thead th:last-child { border-radius: 0 8px 8px 0; }
     .position-table tbody tr { border-bottom: 1px solid var(--line); }
-    .position-table tbody th small, .trade-value small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 400; }
-    .weight-line { display: grid; grid-template-columns: minmax(0,1fr) 64px; align-items: center; gap: 9px; }
-    .weight-line + .weight-line { margin-top: 4px; }
-    .weight-line strong { text-align: right; font-variant-numeric: tabular-nums; }
-    .weight-track { height: 7px; overflow: hidden; border-radius: 2px; background: repeating-linear-gradient(to right, #edf1ed 0, #edf1ed calc(25% - 1px), #dce4de calc(25% - 1px), #dce4de 25%); }
-    .weight-track > span { display: block; height: 100%; border-radius: 2px; }
-    .position-table .holding-amount { text-align: right; font-variant-numeric: tabular-nums; }
-    .holding-amount-label { display: none; }
-    .trade-value { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; margin-bottom: 5px; font-variant-numeric: tabular-nums; }
-    .trade-value strong[data-side="BUY"] { color: var(--buy); }
-    .trade-value strong[data-side="SELL"] { color: var(--sell); }
-    .trade-track { position: relative; height: 9px; border-radius: 2px; background: #edf1ed; }
-    .trade-track::after { content: ""; position: absolute; inset: -2px auto -2px 50%; width: 1px; background: #7c8781; }
-    .trade-track > span { position: absolute; height: 100%; }
-    .missing { color: var(--muted); font-size: 12px; font-weight: 500; }
-    .position-footer { display: grid; gap: 5px; padding: 14px 22px 18px; color: var(--muted); font-size: 12px; }
-    .position-footer p { margin: 0; }
-    .sleeves { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 16px 22px 20px; }
-    .sleeve { padding: 14px 16px 0; border-top: 1px solid var(--line); }
-    .sleeve + .sleeve { border-left: 1px solid var(--line); }
-    .sleeve h3 { margin: 0 0 8px; font-size: 15px; }
-    .sleeve-values { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 12px; }
-    .sleeve-values span, .sleeve p { color: var(--muted); font-size: 11px; }
-    .sleeve-values strong { display: block; font-size: 21px; font-weight: 640; font-variant-numeric: tabular-nums; }
-    .sleeve p { margin: 9px 0 0; }
-    .gate { margin: 20px 22px 15px; padding-top: 14px; border-top: 1px solid var(--line); }
-    .gate-header, .gate-labels { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
-    .gate-header strong { font-size: 34px; font-variant-numeric: tabular-nums; }
-    .gate-header span { font-weight: 650; }
-    .gate-scale { position: relative; height: 8px; border-radius: 4px; background: #edf1ed; }
-    .gate-scale span { display: block; height: 100%; border-radius: 4px; background: var(--actual); }
-    .gate-scale i { position: absolute; top: -4px; height: 16px; width: 2px; background: var(--theory); }
-    .gate-labels { justify-content: flex-start; position: relative; margin-top: 7px; color: var(--muted); font-size: 11px; }
-    #gate-threshold { position: absolute; padding-left: 5px; white-space: nowrap; }
-    .gate p { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
-    .model-weights { margin: 0 22px 18px; }
-    .model-weights table { width: 100%; padding: 0 12px 10px; text-align: right; font-size: 12px; }
-    .model-weights th:first-child { text-align: left; }
-    details { border: 1px solid var(--line); border-radius: 14px; color: var(--muted); background: rgba(255,255,255,.46); }
-    summary { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; cursor: pointer; color: var(--ink); font-size: 12px; font-weight: 650; }
-    summary::after { content: "+"; color: var(--muted); } details[open] summary::after { content: "−"; }
-    .evidence-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; padding: 0 16px 15px; border-top: 1px solid var(--line); }
-    .evidence-item { min-width: 0; padding-top: 13px; }
-    .evidence-item span { display: block; margin-bottom: 4px; font-size: 10px; }
-    .evidence-item code { display: block; overflow: hidden; color: var(--ink); font-family: var(--mono); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-    #command { white-space: nowrap; overflow-x: auto; }
-    .refresh-command .copy { flex: none; }
-    .refresh-command { display: flex; align-items: center; justify-content: space-between; min-width: 0; grid-column: 1/-1; padding: 12px; border-radius: 9px; color: var(--ink); background: #eef2ee; font-family: var(--mono); font-size: 10px; overflow-wrap: anywhere; }
-    .page-foot { margin-top: 14px; color: var(--quiet); font-size: 10px; text-align: right; }
-    body { font-variant-numeric: tabular-nums; }
-    .fatal[data-tone="info"] { background: #e6efe9; color: var(--green); border-color: var(--line); }
-    .fatal[data-tone="warn"] { background: #fbf0df; color: #80591e; border-color: #ebdcc5; }
-    nav { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; overflow-x: auto; background: var(--canvas); padding: 8px 0; margin-bottom: 8px; }
-    nav a, .copy, #latest { font: 600 12px var(--sans); background: white; color: var(--green); border: 1px solid var(--line); border-radius: 20px; padding: 7px 10px; white-space: nowrap; text-decoration: none; cursor: pointer; }
-    nav a:hover, .copy:hover, #latest:hover { background: #e6efe9; }
-    section, details, #strategy { scroll-margin-top: 58px; }
-    #plan { margin-bottom: 16px; }
-    #plan summary { align-items: center; }
-    #plan summary::after { flex: none; }
-    .plan-summary { display: flex; flex: 1; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: inherit; }
-    #plan #rebalance-table { padding-bottom: 16px; }
-    #rebalance-rows tr:last-child { border-bottom: 0; }
-    #rebalance-title { font-size: 15px; }
-    #rebalance-note { font-weight: 400; color: var(--muted); }
-    #plan[open] #expand-plan { display: none; }
-    #plan[open] { background: white; }
-    #plan[data-active="true"] { color: var(--ink); }
-    #rebalance-kpis { margin-top: 0; }
-    #rebalance-kpis strong { font-size: 16px; }
-    .direction { display: inline-block; border-radius: 6px; padding: 2px 6px; background: var(--soft); margin-bottom: 5px; }
+    .position-table tbody tr:hover { background: var(--soft); }
+    .position-table tbody th small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+    #holdings :is(.target-value,.observed-value,.deviation), .holding-amount, #account-summary td { text-align: right; }
+    #holdings thead th:first-child { width: 18%; }
+    #weight-heading { width: 36%; }
+    #holdings[data-account="missing"] #weight-heading { width: 60%; }
+    .weight-track { height: 7px; border-radius: 5px; background: #edf1ef; }
+    .weight-track + .weight-track { margin-top: 6px; }
+    .weight-track span { display: block; height: 100%; border-radius: inherit; }
+    .target-value, .observed-value, .holding-amount strong { font-weight: 550; }
+    .position-table .is-zero, .missing { color: var(--muted); }
+    .holding-amount-label, #holdings:not([data-account="current"]) .deviation,
+    #holdings[data-account="missing"] :is(.observed-value,.actual-track,.holding-amount) { display: none; }
+    #account-summary :is(td,th) { padding-block: 7px; font-size: 13px; font-weight: 450; }
+    #account-summary tr:last-child { background: var(--soft); border: 0; }
+    #account-summary tr:last-child > * { font-size: 15px; font-weight: 600; padding-block: 11px; }
+    .position-footer { margin-top: 16px; display: grid; gap: 3px; }
+    .position-footer, .gate p, .diagnostics small { text-wrap: pretty; }
     .positive { color: var(--buy); }
     .negative { color: var(--sell); }
-    .position-table .is-zero { color: var(--muted); font-size: 12px; }
-    .position-table .is-zero > * { padding-block: 5px; }
-    #account-summary { background: var(--soft); border-top: 2px solid var(--line); }
-    #account-summary .outside { background: #fbf0df; }
-    #account-summary td, #account-summary th { padding-block: 6px; }
-    .position-panel thead th:first-child, .position-panel thead th:last-child { width: 22%; }
-    .position-panel thead th:nth-child(3) { width: 17%; }
-    #comparison, #b0-readout { margin: 14px 22px 0; font-size: 12px; }
-    #comparison p { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 5px; }
-    .stack, #weeks { display: flex; gap: 2px; height: 9px; border-radius: 4px; overflow: hidden; }
+    details { color: var(--muted); }
+    details:not([open]) > :not(summary) { display: none; }
+    summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); font-weight: 550; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); margin: 0 4px 4px; flex: none; }
+    details[open] summary::after { transform: rotate(225deg); margin-block: 4px 0; }
+    summary:hover, #expand-plan { color: var(--green); }
+    #plan, #evidence { padding: 9px var(--pad); }
+    #plan[open], #evidence[open] { padding-bottom: 20px; }
+    .plan-summary { display: flex; flex: 1; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding-block: 8px; }
+    #rebalance-title { font-size: 16px; }
+    #rebalance-note { font-size: 13px; color: var(--muted); font-weight: 400; }
+    #expand-plan { margin-left: auto; font-size: 13px; }
+    #plan[open] #expand-plan { display: none; }
+    #rebalance-kpis strong { font-size: 18px; }
+    #rebalance-rows tr:last-child { border: 0; }
+    #rebalance-table th:nth-child(2) { width: 45%; }
+    .direction { display: block; font-size: 13px; }
+    .trade-track { position: relative; height: 6px; background: #edf1ed; margin-top: 5px; }
+    .trade-track::after { content: ""; position: absolute; inset: -3px auto -3px 50%; width: 1px; background: var(--muted); }
+    .trade-track > span { position: absolute; height: 100%; }
+    .buy { background: var(--buy); }
+    .sell { background: var(--sell); }
+
+    /* Risk groups, diagnostics and model detail. */
+    .two-column { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(460px, 1fr); gap: var(--gap); align-items: stretch; }
+    .two-column .panel { margin: 0; }
+    #comparison p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 7px; font-size: 13px; }
+    #comparison span, .sleeve p, .sleeve-values span, .diagnostic-grid, .gate-labels { color: var(--muted); font-size: 13px; }
+    .stack, #weeks { display: flex; gap: 3px; height: 11px; border-radius: 4px; overflow: hidden; }
     .stack i, #weeks i { background: var(--green); }
-    .stack i:nth-child(2) { background: #7356a8; }
-    .stack i:nth-child(3) { background: var(--actual); }
-    #weeks { width: 110px; height: 5px; margin-top: 5px; }
+    .stack i:nth-child(2) { background: #7863a8; }
+    .stack i:nth-child(3) { background: #478293; }
+    .sleeves { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; margin: 26px 0 12px; }
+    .sleeve + .sleeve { padding-left: 24px; border-left: 1px solid var(--line); }
+    .sleeve h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin-bottom: 9px; }
+    .sleeve h3::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--green); }
+    .sleeve:nth-child(2) h3::before { background: #7863a8; }
+    .sleeve:nth-child(3) h3::before { background: #478293; }
+    .sleeve-values strong { display: block; font-size: 24px; font-weight: 500; }
+    .sleeve p { margin-top: 4px; text-wrap: pretty; }
+    .diagnostics { margin-top: 22px; padding: 18px 20px; background: var(--soft); border-radius: 10px; }
+    .health-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+    .diagnostic-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,184px),1fr)); gap: 16px; margin-top: 12px; }
+    .diagnostic-grid strong { display: block; margin: 4px 0; color: var(--ink); font-size: 17px; }
+    .diagnostics span { color: var(--muted); font-size: 12px; font-weight: 450; }
+    .diagnostics small, #market-sources small { display: block; margin-top: 10px; color: var(--muted); font-size: 12px; }
+    .b0-summary, .gate { padding-top: 16px; border-top: 1px solid var(--line); }
+    .b0-summary { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; }
+    .z-value, .gate-header strong { font-weight: 500; font-size: 32px; letter-spacing: -.035em; }
+    .z-meta strong, .week-meta strong { display: block; }
+    .z-meta small, .week-meta small { color: var(--muted); font-size: 12px; }
+    .week-meta { text-align: right; }
+    #weeks { width: 110px; margin: 5px 0 0 auto; height: 5px; }
+    #weeks:empty { display: none; }
     #weeks i { flex: 1; }
     #weeks i.future { background: var(--line); }
-    #model-weights { overflow-x: auto; }
-    .model-weights table { font-size: 11px; padding-inline: 5px; }
-    .model-weights th, .model-weights td { padding: 5px 7px; white-space: nowrap; }
-    .model-weights tfoot td { white-space: normal; padding-top: 8px; }
-    .chart-wrap svg { touch-action: pan-y; cursor: crosshair; }
-    .chart-legend { flex-wrap: wrap; gap: 6px 12px; }
-    .performance-inspect dt { white-space: nowrap; }
-    #overlays div { flex-wrap: wrap; }
-    #latest, .copy { padding: 3px 7px; margin-left: 6px; }
-    .hint { font-size: 11px; color: var(--muted); }
-    @media (max-width: 900px) {
-      .decision-strip { grid-template-columns: 1fr; } .decision-side { border-top: 1px solid rgba(255,255,255,.13); border-left: 0; }
-      .two-column { grid-template-columns: 1fr; }
+    #b0-readout { margin: 16px 0 5px; color: var(--green); font-size: 13px; font-weight: 550; }
+    .gate-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .gate-scale { position: relative; height: 8px; border-radius: 5px; background: #eaf0ed; }
+    .gate-scale span { display: block; height: 100%; border-radius: inherit; background: var(--actual); }
+    .gate-scale i { position: absolute; top: -5px; height: 18px; width: 2px; background: var(--theory); }
+    .gate-labels { position: relative; margin: 9px 0 12px; }
+    #gate-threshold { position: absolute; padding-left: 4px; }
+    .model-weights { margin-top: 14px; border-top: 1px solid var(--line); }
+    #model-weights, .source-scroll { overflow-x: auto; }
+    .model-weights table, .source-scroll table { width: 100%; text-align: right; font-size: 13px; border-collapse: collapse; }
+    .model-weights :is(th,td) { padding: 6px 4px; }
+    .model-weights th:first-child { text-align: left; }
+    .model-weights thead th { font-weight: 500; font-size: 12px; text-wrap: balance; }
+    .model-weights tbody { color: var(--ink); white-space: nowrap; }
+    .model-weights tbody tr, .source-scroll tr { border-bottom: 1px solid var(--line); }
+    .model-weights tfoot td { text-align: left; font-size: 12px; padding-top: 12px; }
+
+    /* Chart controls, values and inspection. */
+    .performance-controls, .chart-legend, .series-controls, .asset-toggles, .legend-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .performance-controls { justify-content: flex-end; }
+    .horizon-tabs { display: flex; flex: none; background: #edf2ef; border-radius: 9px; padding: 3px; }
+    .horizon-tabs button, .series-toggle, .copy, #latest { font-size: 13px; font-weight: 500; color: var(--muted); min-height: 34px; padding: 5px 12px; border-radius: 7px; }
+    .horizon-tabs button { min-width: 52px; }
+    .horizon-tabs button:hover, .series-toggle:hover { background: #e3ece7; color: var(--green); }
+    .horizon-tabs .active, .horizon-tabs .active:hover { color: white; background: var(--green); }
+    .metric-row { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-top: 1px solid var(--line); padding: 16px 0 0; }
+    .metric { min-width: 0; }
+    .metric span, .metric small { display: block; font-size: 13px; color: var(--muted); }
+    .metric small { font-size: 12px; text-wrap: balance; }
+    .metric strong { display: block; margin: 3px 0; font-weight: 500; font-size: 28px; letter-spacing: -.035em; line-height: 1.3; }
+    #period-return { color: var(--green); }
+    #rebalance-kpis { margin-bottom: 16px; overflow-wrap: anywhere; }
+    .chart-wrap svg { display: block; width: 100%; overflow: visible; height: auto; touch-action: pan-y; cursor: crosshair; user-select: none; }
+    .chart-wrap svg text { fill: var(--muted); }
+    .chart-wrap svg path[data-return-series="model"] { stroke-width: 2.3; }
+    .chart-legend, .series-controls { color: var(--muted); font-size: 13px; gap: 6px 16px; }
+    .chart-legend { margin: 12px 0; }
+    .chart-legend .horizon-tabs { margin-left: auto; }
+    .legend-item { gap: 6px; }
+    .legend-line { width: 18px; height: 3px; background: var(--green); }
+    .legend-area { width: 18px; height: 9px; border-radius: 2px; background: #ecd2cf; }
+    .series-controls { margin-top: 20px; }
+    .asset-toggles { gap: 4px; }
+    .series-toggle { display: inline-flex; align-items: center; gap: 7px; padding-inline: 9px; }
+    .series-toggle.active { color: var(--ink); background: color-mix(in srgb, var(--series-color) 12%, white); }
+    .series-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--series-color); }
+    .active .series-dot, .performance-inspect .series-dot { background: var(--series-color); }
+    .performance-charts { display: grid; grid-template-columns: minmax(0,1fr) max(230px,22%); gap: 20px; align-items: center; }
+    .performance-inspect { min-width: 0; padding: 16px; border-radius: 10px; background: var(--soft); }
+    .performance-inspect time { display: inline-block; line-height: 30px; font-size: 15px; font-weight: 600; }
+    .performance-inspect dl { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; }
+    .performance-inspect dl + dl { border-top: 1px solid var(--line); padding-top: 10px; }
+    .performance-inspect dl div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 4px; }
+    .performance-inspect dt { color: var(--muted); }
+    .performance-inspect dd { font-weight: 550; }
+    .performance-inspect .series-dot { margin-right: 6px; }
+    .hint { display: block; font-size: 12px; margin-top: 10px; }
+    .copy, #latest { margin-left: 8px; padding: 0 7px; font-size: 12px; color: var(--green); background: #e8f1ec; min-height: 30px; }
+    .evidence-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; padding: 12px 0; }
+    .evidence-item span { display: flex; align-items: center; min-height: 30px; margin-bottom: 4px; font-size: 13px; }
+    .evidence-item code, .refresh-command { color: var(--ink); font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
+    .refresh-command { display: flex; align-items: center; justify-content: space-between; grid-column: 1/-1; padding: 12px; border-radius: 9px; background: var(--soft); }
+    .refresh-command .copy { flex: none; }
+    .source-scroll table { white-space: nowrap; text-align: left; }
+    .source-scroll caption { text-align: left; font-size: 14px; font-weight: 600; padding: 8px 0; }
+    .source-scroll thead { background: var(--soft); }
+    .source-scroll :is(th,td) { padding: 8px 10px; }
+    .page-foot { margin-top: 18px; text-align: right; font-size: 12px; }
+
+    @media (max-width: 1140px) {
+      .page { width: calc(100% - 40px); }
+      .decision-strip { grid-template-columns: 1fr auto 1fr; gap: 24px; }
+      .decision-stat { grid-template-columns: 1fr auto; }
+      .decision-stat span { grid-row: span 2; }
+      .decision-stat strong { text-align: right; }
+      .position-table :is(th,td) { padding-inline: 10px; }
+      .sleeves { gap: 16px; }
+      .sleeve + .sleeve { padding-left: 16px; }
+      .two-column { grid-template-columns: minmax(0,1fr) minmax(410px,1fr); }
     }
-    @media (max-width: 660px) {
-      .page { width: min(100% - 24px,1240px); padding-top: 20px; } .masthead { grid-template-columns: 1fr; gap: 16px; align-items: start; }
-      .freshness { min-width: 0; text-align: left; } .freshness-line { justify-content: flex-start; }
-      .decision-main { padding: 20px; } .decision-stat { padding: 16px; } .panel-head { display: block; padding: 18px 18px 0; }
-      .horizon-tabs { margin-top: 13px; } .metric-row { grid-template-columns: 1fr 1fr; margin: 17px 18px 0; }
-      .performance-controls { justify-content: flex-start; margin-top: 13px; }
-      .performance-controls .horizon-tabs { margin-top: 0; }
-      .metric { padding: 12px; } .metric:first-child { padding-left: 12px; } .metric:nth-child(3) { border-top: 1px solid var(--line); border-left: 0; }
-      .metric:nth-child(4) { border-top: 1px solid var(--line); } .metric strong { font-size: 21px; }
-      .series-controls, #comparison { margin-right: 18px; margin-left: 18px; }
-      .chart-wrap { padding: 14px 8px 12px; }
-      .performance-charts.has-position-history { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-      nav a { padding: 7px 5px; font-size: 11px; }
-      .decision-side { grid-template-columns: 1fr; }
-      .decision-stat { padding: 10px 20px; display: grid; grid-template-columns: 1fr 2fr; }
-      .decision-stat span { grid-row: span 3; }
-      .decision-stat + .decision-stat { border-top: 1px solid #ffffff20; }
-      #plan summary { align-items: flex-start; gap: 6px; }
-      #plan .account-status { margin: 0; }
-      #comparison p { font-size: 11px; gap: 4px 7px; }
-      #comparison b { width: 100%; }
-      .position-table tbody tr.is-zero, .position-table tbody tr.is-zero > * { padding-block: 2px; }
-      #account-summary tr { grid-template-columns: 1fr auto auto; gap: 10px; }
-      #account-summary .holding-amount { justify-content: end; }
-      .performance-inspect dl#overlays { grid-template-columns: 1fr; }
-      .performance-inspect dl + dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
-      .position-legend { margin: 12px 18px; gap: 7px 13px; }
-      .position-table-wrap { padding: 0 18px; }
+    @media (max-width: 940px) {
+      :root { --bar: 104px; --gap: 14px; }
+      .bar { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 60px 44px; gap: 0; }
+      nav { grid-column: 1/-1; grid-row: 2; justify-content: space-between; gap: 0; }
+      .refresh-controls { z-index: 1; }
+      .decision-strip { grid-template-columns: 1fr auto; padding-block: 20px 12px; gap: 14px 20px; }
+      .decision-strip:has(#transfer-gauge[hidden]) { grid-template-columns: 1fr; }
+      .decision-side { display: grid; grid-column: 1/-1; grid-template-columns: repeat(3,1fr); gap: 10px; border: 0; padding: 12px 0 4px; border-top: 1px solid #ffffff29; }
+      .decision-stat { display: flex; flex-direction: column; align-items: flex-start; padding: 0; }
+      .decision-stat + .decision-stat { border: 0; }
+      .decision-stat span { gap: 6px; margin-bottom: 4px; }
+      .decision-stat small { text-align: left; }
+      #holdings thead th:first-child { width: auto; }
+      #weight-heading { width: 28%; }
+      .position-table :is(th,td) { padding-inline: 7px; }
+      .performance-charts, .two-column { grid-template-columns: minmax(0,1fr); }
+      .performance-inspect dl { grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+      .performance-inspect #overlays { grid-template-columns: 1fr; }
+      .metric-row { gap: 12px; }
+      .metric strong { font-size: 23px; }
+      .evidence-grid { grid-template-columns: 1fr; gap: 10px; }
+    }
+    @media (max-width: 760px) {
+      :root { --bar: 98px; --gap: 12px; --radius: 13px; --pad: 16px; }
+      .page { width: calc(100% - 24px); }
+      .bar { width: calc(100% - 32px); grid-template-rows: 54px 44px; }
+      h1 { font-size: 18px; gap: 7px; }
+      h1 svg { width: 27px; height: 27px; }
+      h2 { font-size: 18px; }
+      nav a { min-width: 36px; font-size: 13px; }
+      .refresh-controls { font-size: 12px; gap: 6px; }
+      #manual-refresh { justify-content: center; min-width: 42px; min-height: 42px; padding: 0; background: none; }
+      #manual-refresh span { display: none; }
+      .freshness { padding: 12px 4px; font-size: 12px; gap: 4px 12px; }
+      #freshness-status { margin: 0; padding-left: 8px; }
+      #freshness-detail { margin-left: 0; }
+      .decision-strip { gap: 12px; }
+      .decision-main h2 { font-size: clamp(21px,5.8vw,28px); }
+      .decision-main p { font-size: 13px; }
+      .eyebrow { margin-bottom: 5px; font-size: 12px; }
+      #gate-link { margin: 2px 0 -6px; min-height: 40px; font-size: 12px; }
+      #transfer-gauge { width: clamp(122px,36vw,166px); }
+      #transfer-gauge div { top: 35%; font-size: 11px; }
+      #gauge-value { font-size: clamp(20px,5vw,24px); }
+      #gauge-limit { margin-top: 0; font-size: 12px; }
+      .panel { padding-block: 18px; }
+      .panel-head { flex-wrap: wrap; margin-bottom: 14px; gap: 9px; }
+      .panel-head p, .panel-head code, .account-status, .position-legend, .position-footer, #rebalance-note { font-size: 12px; }
+      .position-legend { gap: 6px 16px; }
       .position-table, .position-table tbody { display: block; }
-      .position-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      .position-table tbody tr { display: grid; grid-template-columns: minmax(0,1fr); padding: 9px 0; }
-      .position-table tbody th, .position-table td { padding: 4px 0; }
-      .position-table tbody th { display: flex; align-items: baseline; gap: 8px; }
-      .position-table .holding-amount { display: flex; justify-content: space-between; gap: 8px; }
-      .holding-amount-label { display: inline; color: var(--muted); }
-      .position-footer { padding-right: 18px; padding-left: 18px; }
-      .sleeves { grid-template-columns: 1fr; padding: 12px 18px 14px; }
-      .sleeve, .sleeve + .sleeve { border-left: 0; padding: 10px 0; }
-      .gate, .model-weights { margin-right: 18px; margin-left: 18px; }
-      .b0-summary { grid-template-columns: auto 1fr; margin: 16px 18px 0; } .week-meta { grid-column: 1/-1; text-align: left; }
-      .account-status { margin-top: 8px; } .evidence-grid { grid-template-columns: 1fr; }
-    }
-    .diagnostics { margin: 14px 22px 18px; padding: 14px 16px; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; font-size: 13px; }
-    .health-header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-    .diagnostic-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,205px),1fr)); gap: 12px; margin-top: 12px; color: var(--muted); font-size: 12px; }
-    .diagnostic-grid strong { display: block; margin: 4px 0; color: var(--ink); font-size: 17px; font-variant-numeric: tabular-nums; }
-    .diagnostics span, .fill-badge { display: inline-block; background: #e9eeed; color: #49585b; border-radius: 10px; padding: 3px 8px; font-size: 11px; font-weight: 500; vertical-align: middle; }
-    .fill-badge { background: #fff0d6; color: #885012; }
-    #fill-note { display: block; margin: 6px 0; }
-    #market-sources { padding: 0 16px 16px; }
-    .source-scroll { overflow-x: auto; }
-    .source-scroll table { width: 100%; white-space: nowrap; text-align: left; border-collapse: collapse; font-size: 12px; }
-    .source-scroll caption { text-align: left; font-size: 13px; font-weight: 600; padding: 8px 0; }
-    .source-scroll thead { background: var(--soft); color: var(--muted); }
-    .source-scroll :is(th,td) { padding: 8px 10px; border-bottom: 1px solid var(--line); }
-    .diagnostics small, #market-sources small { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; }
-    @media (max-width: 660px) {
-      .diagnostics { margin: 12px 18px 14px; }
+      .position-table thead, .source-scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .position-table tbody tr { display: grid; align-items: center; gap: 0 12px; padding-block: 12px; }
+      .position-table tbody :is(th,td) { padding: 0; }
+      #position-rows tr { grid-template-columns: minmax(0,1fr) 94px; border-top: 1px solid var(--line); border-bottom: none; }
+      #position-rows th { white-space: normal; }
+      #position-rows th small { display: inline; margin-left: 6px; }
+      #position-rows .holding-amount { grid-area: 1/2; justify-self: end; }
+      #position-rows .holding-amount strong { font-weight: 500; }
+      .weight-bars { grid-area: 2/1/4; }
+      .weight-track { height: 6px; }
+      .weight-track + .weight-track { margin-top: 14px; }
+      .target-value, .observed-value { grid-column: 2; font-size: 13px; line-height: 20px; }
+      #position-rows th, #position-rows .holding-amount { margin-bottom: 5px; }
+      .deviation { grid-column: 1/-1; font-size: 12px; margin-top: 3px; }
+      .deviation .holding-amount-label { display: inline; margin-right: 6px; color: var(--muted); }
+      #account-summary { border-top: 1px solid var(--line); }
+      #account-summary tr { grid-template-columns: 1fr auto 100px; padding: 9px 0; }
+      #account-summary tr:last-child { padding: 3px 6px; border-radius: 6px; }
+      #account-summary td:empty, #expand-plan { display: none; }
+      .plan-summary { gap: 4px 12px; }
+      #rebalance-rows tr { grid-template-columns: 1fr 1fr 102px; font-size: 13px; gap: 8px; }
+      #rebalance-rows :is(th,td) { white-space: normal; overflow-wrap: anywhere; }
+      #rebalance-note { width: 100%; }
+      #comparison p { font-size: 12px; gap: 4px 12px; }
+      #comparison span { font-size: 12px; }
+      #comparison b { flex-basis: 100%; font-size: 13px; }
+      .sleeves { grid-template-columns: minmax(0,1fr); margin-top: 16px; gap: 12px; }
+      .sleeve, .sleeve + .sleeve { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px; border: 0; border-top: 1px solid var(--line); padding: 12px 0 0; }
+      .sleeve p { grid-column: 1/-1; margin: 0; font-size: 12px; }
+      .sleeve h3 { margin: 0; font-size: 15px; }
+      .sleeve-values { text-align: right; }
+      .sleeve-values span { font-size: 12px; }
+      .sleeve-values strong { font-size: 19px; }
+      .diagnostics { padding: 14px; margin-top: 16px; }
+      .diagnostic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 10px; font-size: 12px; }
+      .diagnostic-grid strong { font-size: 16px; }
+      .diagnostic-grid strong span { display: block; }
+      .diagnostic-grid > div:last-child:nth-child(odd) { grid-column: 1/-1; }
+      #health-strip .diagnostic-grid { grid-template-columns: 1fr; gap: 3px; }
+      #health-strip .diagnostic-grid div { display: flex; align-items: center; justify-content: space-between; }
+      .b0-summary { gap: 10px; }
+      .z-value, .gate-header strong { font-size: 26px; }
+      .model-weights table { font-size: 12px; }
+      .model-weights :is(th,td) { padding-inline: 2px; }
+      .model-weights tbody { white-space: normal; }
+      .model-weights tbody td { white-space: nowrap; }
+      .metric-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .metric small { font-size: 11px; }
+      #rebalance-kpis strong { font-size: 16px; }
+      .chart-legend, .series-controls { font-size: 12px; gap: 6px 10px; }
+      .performance-controls { width: 100%; justify-content: space-between; gap: 5px; }
+      .horizon-tabs button, .series-toggle { min-height: 38px; min-width: 44px; padding-inline: 8px; }
+      .asset-toggles { margin-left: -6px; gap: 0; }
+      .performance-inspect { padding: 12px; }
+      .performance-inspect dl { font-size: 12px; }
       .source-scroll :is(table,caption,tbody) { display: block; white-space: normal; }
-      .source-scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      .source-scroll tbody tr {
-        display: grid;
-        grid-template-columns: auto minmax(0,1fr) auto;
-        grid-template-areas: "asset symbol status" "date source source";
-        align-items: baseline;
-        gap: 4px 8px;
-        padding: 9px 0;
-        border-bottom: 1px solid var(--line);
-      }
-      .source-scroll tbody :is(th,td) { padding: 0; border: 0; }
+      .source-scroll tbody tr { display: grid; grid-template-columns: auto minmax(0,1fr) auto; grid-template-areas: "asset symbol status" "date source source"; align-items: baseline; gap: 4px 8px; padding: 9px 0; }
+      .source-scroll tbody :is(th,td) { padding: 0; }
       .source-scroll tbody th { grid-area: asset; }
       .source-scroll td:first-of-type { grid-area: symbol; }
       .source-scroll td:nth-of-type(2) { grid-area: source; color: var(--muted); overflow-wrap: anywhere; }
@@ -295,44 +376,102 @@
       .source-scroll td:last-child { grid-area: status; text-align: right; }
     }
     @media (max-width: 560px) {
-      .diagnostic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      .diagnostic-grid strong span { display: block; width: fit-content; margin-top: 4px; }
-      #health-strip .diagnostic-grid { grid-template-columns: 1fr; gap: 5px; }
-      #health-strip .diagnostic-grid div { display: flex; align-items: center; justify-content: space-between; }
+      .decision-side { display: block; padding: 0; }
+      .decision-stat { display: grid; min-height: 40px; padding: 7px 0; grid-template-columns: 1fr auto; column-gap: 4px; }
+      .decision-stat + .decision-stat { border-top: 1px solid #ffffff1a; }
+      .decision-stat span { align-self: center; font-size: 12px; margin: 0; }
+      .decision-stat svg { width: 16px; }
+      .decision-stat strong { font-size: 14px; }
+      .decision-stat small { text-align: right; }
+      .decision-stat small:empty { display: none; }
+      #cash-ratio { white-space: nowrap; }
+      #position-rows .holding-amount { font-size: 13px; }
+    }
+    @media (max-width: 374px) {
+      :root { --pad: 12px; }
+      nav a { font-size: 12px; }
+      .decision-strip { column-gap: 4px; }
+      #transfer-gauge { width: 124px; }
+      #account-status { display: block; }
+      #position-sessions:not(:empty)::after { content: none; }
+      #gauge-value { font-size: 18px; }
+      #gauge-limit { margin-top: 3px; }
+      .b0-summary { grid-template-columns: auto 1fr; }
+      .week-meta { grid-column: 1/-1; text-align: left; }
+      #weeks { margin-left: 0; }
+      .diagnostics { padding: 10px; }
+      .model-weights tbody td { white-space: normal; }
+      .model-weights tbody th { min-width: 3.5em; }
+      .horizon-tabs button { min-width: 40px; }
+      .chart-legend { gap: 5px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      a, button, summary { transition: none; }
+      #manual-refresh:disabled svg { animation: none; }
     }
   </style>
 </head>
 <body>
+  <header class="masthead">
+    <div class="page bar">
+      <h1>
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <path fill="#0b5346" d="M1 12 16 3l7 4-15 9v13l-7-4z"/>
+          <path fill="#14856a" d="m10 17 15-9 6 3.5-15 9V29l-6-3.5z"/>
+          <path fill="#59b38e" d="m18 21.5 13-7.8v7.5L18 29z"/>
+        </svg>
+        组合工作台
+      </h1>
+      <nav id="navigation" aria-label="页面导航" hidden>
+        <a href="#overview" aria-current="location">总览</a><a href="#positions">持仓与计划</a><a id="strategy-link" href="#strategy">策略拆解</a><a href="#performance">净值曲线</a><a href="#evidence">运行证据</a>
+      </nav>
+      <div class="refresh-controls">
+        <span id="release-label">NautilusTrader</span>
+        <button id="manual-refresh" type="button" aria-label="重新加载" title="重新加载已发布的快照">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.25 8.25 0 1 0-.8 6M20 4v6h-6"/></svg>
+          <span>重新加载</span>
+        </button>
+        <span id="refresh-feedback" role="status"></span>
+      </div>
+    </div>
+  </header>
   <main class="page">
-    <header class="masthead">
-      <div>
-        <div class="kicker"><span id="release-label">NautilusTrader</span></div>
-        <h1>组合工作台</h1>
-        <p class="subtitle">组合信号和华宝持仓每周日更新</p>
+    <div class="freshness" id="overview">
+      <div class="freshness-line">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+        <span>截至 <strong id="data-end">—</strong></span>
+        <span id="freshness-status">正在核验</span>
       </div>
-      <div class="freshness">
-        <div class="freshness-line"><span class="dot"></span><span id="freshness-status">正在核验</span></div>
-        <strong id="data-end">—</strong>
-        <div id="fill-note" hidden><span class="fill-badge">含向前填充行情 · 见运行证据</span></div>
-        <small id="freshness-detail">模型数据截至</small><div class="refresh-controls"><button id="manual-refresh" type="button">重新加载</button><span id="refresh-feedback" role="status"></span></div>
-      </div>
-    </header>
+      <a id="fill-note" href="#evidence" hidden>行情含向前填充，查看来源</a>
+      <span id="freshness-detail"></span>
+    </div>
     <div class="fatal" id="fatal" role="status" hidden></div>
-
     <div id="snapshot-content" hidden>
-    <nav aria-label="页面导航">
-      <a href="#overview">总览</a><a href="#positions">持仓与计划</a><a id="strategy-link" href="#strategy">策略拆解</a><a href="#performance">净值曲线</a><a href="#evidence">运行证据</a>
-    </nav>
-    <section id="overview" class="decision-strip" aria-labelledby="decision-title">
+    <section class="decision-strip" aria-labelledby="decision-title">
       <div class="decision-main">
-        <div class="eyebrow">周度调仓信号</div>
+        <div class="eyebrow">周度模型信号</div>
         <h2 id="decision-title">载入中</h2>
         <p id="decision-copy">正在读取经过权威校验的生产快照。</p>
+        <a id="gate-link" href="#execution">查看执行门槛 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+      </div>
+      <div id="transfer-gauge" hidden>
+        <svg viewBox="0 0 208 140" aria-hidden="true" id="gauge-ticks"></svg>
+        <div><strong id="gauge-value"></strong><span>单边转移量</span></div>
+        <small id="gauge-limit"></small>
       </div>
       <div class="decision-side">
-        <div class="decision-stat"><span>模型窗口</span><small>最近周度目标</small><strong id="target-date"></strong><small>最近模型成交 <b id="last-fill"></b></small></div>
-        <div class="decision-stat"><span>交易窗口</span><strong id="window-status"></strong><small id="deadline"></small><small id="execution-detail"></small></div>
-        <div class="decision-stat"><span>华宝账户状态</span><strong id="observation"></strong><small id="cash-ratio"></small><small>模型维持仓位时，账户仍可能需要调整</small></div>
+        <div class="decision-stat">
+          <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>模型目标日</span>
+          <strong id="target-date"></strong><small>最近成交 <b id="last-fill"></b></small>
+        </div>
+        <div class="decision-stat">
+          <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>交易窗口</span>
+          <strong id="window-status"></strong><small id="deadline"></small>
+        </div>
+        <div class="decision-stat">
+          <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V4l-13 2a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h15V8H5m15 4h-4a2 2 0 0 0 0 4h4"/></svg>华宝持仓</span>
+          <strong id="observation"></strong><small id="cash-ratio"></small>
+        </div>
       </div>
     </section>
 
@@ -340,17 +479,18 @@
       <div class="panel-head">
         <div>
           <h2 id="positions-title">华宝持仓与模型目标</h2>
-          <p id="position-sessions">—</p>
+          <p><span id="position-sessions"></span><span id="account-status" class="account-status"></span></p>
         </div>
-        <span class="account-status" id="account-status">—</span>
-      </div>
-      <div class="position-legend">
-        <span><i class="swatch theory"></i>本周信号目标</span>
-        <span><i class="swatch actual"></i><span id="account-legend">华宝实际仓位</span></span>
+        <div class="position-legend">
+          <span><i class="swatch theory"></i>信号目标</span>
+          <span id="observed-key"><i class="swatch actual"></i><span id="account-legend">华宝实际仓位</span></span>
+        </div>
       </div>
       <div class="position-table-wrap">
-        <table class="position-table">
-          <thead><tr><th scope="col">资产</th><th scope="col">仓位权重</th><th scope="col" class="holding-amount">相对目标偏差</th><th scope="col" id="holding-amount-heading" class="holding-amount">华宝持仓市值</th></tr></thead>
+        <table class="position-table" id="holdings">
+          <thead><tr><th scope="col">资产</th><th scope="col" id="weight-heading">仓位对照</th>
+            <th scope="col" class="target-value">信号目标</th><th scope="col" class="observed-value" id="observed-heading">华宝仓位</th>
+            <th scope="col" class="deviation">相对目标偏差</th><th scope="col" id="holding-amount-heading" class="holding-amount">华宝持仓市值</th></tr></thead>
           <tbody id="position-rows"></tbody><tbody id="account-summary"></tbody>
         </table>
       </div>
@@ -386,7 +526,7 @@
         <div class="b0-summary"><strong class="z-value" id="latest-z">—</strong><div class="z-meta"><strong id="z-change">—</strong><small>较上周变化</small></div><div class="week-meta"><strong id="holding-weeks">—</strong><small>当前风格持有期</small><div id="weeks"></div></div></div>
         <div id="b0-readout" aria-live="polite"></div><div class="chart-wrap"><svg tabindex="0" id="b0-chart" viewBox="0 0 760 300" role="img" aria-label="A2 周度 Z 值"></svg></div>
       </section>
-      <section class="panel execution-panel" aria-labelledby="execution-title">
+      <section class="panel execution-panel" id="execution" aria-labelledby="execution-title">
         <div class="panel-head">
           <div><h2 id="execution-title">模型执行门槛</h2><p>每周将各项资产的绝对权重差加总，再除以二。</p></div>
         </div>
@@ -394,16 +534,16 @@
           <div class="gate-header"><strong id="gate-value">—</strong><span id="gate-result">—</span></div>
           <div class="gate-scale" id="gate-scale"><span id="gate-progress"></span><i id="gate-marker"></i></div>
           <div class="gate-labels"><span>0%</span><span id="gate-threshold">—</span></div>
-          <p id="gate-copy">—</p>
+          <p id="gate-copy">—</p><p id="execution-detail"></p>
         </div>
-        <details class="model-weights"><summary>查看本周理论目标与模型仓位</summary><div id="model-weights"></div></details>
+        <details class="model-weights" open><summary>理论目标与模型仓位</summary><div id="model-weights"></div></details>
       </section>
     </div>
 
     </div>
     <section id="performance" class="panel performance-panel" aria-labelledby="performance-title">
       <div class="panel-head">
-        <div><div class="eyebrow">路径与代价</div><h2 id="performance-title">模型净值与回撤</h2><p id="performance-description">累计收益从所选区间首日的 0% 开始。</p></div>
+        <div><h2 id="performance-title">模型净值与回撤</h2><p id="performance-description">累计收益从所选区间首日的 0% 开始。</p></div>
         <div class="performance-controls">
           <div class="horizon-tabs" role="group" aria-label="净值区间"><button type="button" data-horizon="1Y">1 年</button><button type="button" class="active" data-horizon="3Y">3 年</button><button type="button" data-horizon="ALL">全部</button></div>
           <div class="horizon-tabs" role="group" aria-label="净值纵轴">
@@ -418,7 +558,6 @@
         <div class="metric"><span>最大回撤</span><strong class="negative" id="max-drawdown">—</strong><small id="drawdown-range">—</small></div>
         <div class="metric"><span>当前回撤</span><strong id="current-drawdown">—</strong><small>相对区间内前高</small></div>
       </div>
-      <div class="diagnostics" id="health-strip" hidden></div>
       <div class="series-controls" role="group" aria-label="叠加底层资产" id="series-controls"><span class="series-controls-label">叠加底层资产</span><div class="asset-toggles" id="asset-toggles"></div></div>
       <div class="chart-wrap">
         <div class="chart-legend">
@@ -439,6 +578,7 @@
           <dl id="overlays"></dl><small class="hint">点击或拖动曲线查看任意日期</small></aside>
         </div>
       </div>
+      <div class="diagnostics" id="health-strip" hidden></div>
     </section>
 
     <details id="evidence"><summary>运行证据与快照命令</summary><div class="evidence-grid">
@@ -520,6 +660,37 @@
         select(initial < 0 ? points.length-1 : initial);
         return select;
       }
+      const links = [...document.querySelectorAll("nav a")];
+      function markSection() {
+        const visible = links.filter(a => !a.hidden);
+        if (!visible.length) return;
+        const top = $("navigation").getBoundingClientRect().bottom + 32;
+        const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+        const active = atEnd ? visible.at($("evidence").open ? -1 : -2) : visible.findLast(a =>
+          $(a.hash.slice(1)).getBoundingClientRect().top <= top) || visible[0];
+        for (const link of visible) {
+          if (link === active) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      }
+      document.addEventListener("scroll", markSection, {passive:true});
+      for (const link of document.querySelectorAll('a[href="#evidence"]')) {
+        link.addEventListener("click", () => { $("evidence").open = true; });
+      }
+      function showTransfer(execution) {
+        const visible = execution && execution.reason !== "initial_build"
+          && Number.isFinite(execution.transfer_pct) && execution.threshold_pct > 0;
+        $("transfer-gauge").hidden = !visible;
+        $("gate-link").hidden = !execution;
+        if (!visible) return;
+        const ratio = Math.min(1, Math.max(0, execution.transfer_pct / execution.threshold_pct));
+        $("gauge-ticks").innerHTML = Array.from({length: 51}, (_, i) =>
+          `<path d="M104 4v${i%5 ? 14 : 20}" transform="rotate(${-110+i*4.4} 104 96)"
+            stroke="${ratio > 0 && i <= ratio*50 ? 'var(--mint)' : '#48736a'}" stroke-width="3" stroke-linecap="round"/>`
+        ).join("");
+        set("gauge-value", pct(execution.transfer_pct));
+        set("gauge-limit", `执行门槛 ${pct(execution.threshold_pct, 0)}`);
+      }
       let observer, resizeFrame;
       function renderDiagnostics({sources, health, rev14}) {
         const g = rev14?.g3;
@@ -590,8 +761,7 @@
         const newerAccount = Boolean(account && account.valuation_date > data.freshness.data_end
           && data.account_publication?.mode === "historical_observation");
         const accountRows = new Map((account?.rows || []).map(row => [row.asset, row]));
-        set("release-label", `${isOrder ? "Order · " : ""}Rev${data.authority.revision} ／ NautilusTrader`);
-        $("freshness-status").closest(".freshness-line").style.color = isFresh ? "" : "var(--muted)";
+        set("release-label", `${isOrder ? "Order · " : ""}Rev${data.authority.revision}`);
         set("freshness-status", historicalModel ? "历史快照" : isFresh ? (weeklyBaseline ? "周更切换快照" : "本周快照已校验") : "等待下一次周更");
         set("data-end", data.freshness.data_end);
         const next = dateTime(weekly?.next_weekly_update);
@@ -600,15 +770,14 @@
         $("strategy-link").hidden = $("strategy").hidden = !rev && !data.b0?.series?.length;
         $("strategy-panels").style.gridTemplateColumns = rev && data.b0?.series?.length ? "" : "1fr";
         const deadline = dateTime(rev?.valid_until);
-        set("window-status", !deadline ? "未提供截止时间" : expiredWindow(data) ? "交易窗口已过 · 仅展示" : isFresh ? "可核对窗口内" : "历史窗口 · 仅展示");
-        set("deadline", deadline ? `截至 ${deadline}（新加坡时间）` : "");
+        set("window-status", !deadline ? "未提供截止时间" : expiredWindow(data) ? "已过期 · 仅展示" : isFresh ? "可核对" : "历史窗口 · 仅展示");
+        set("deadline", deadline ? `截至 ${deadline}` : "");
+        $("deadline").title = "新加坡时间";
         const totalRatio = amount => amount != null && account.total_value > 0 ? pct(amount / account.total_value * 100) : "—";
         set("observation", !account ? "暂无观察" : accountCurrent ? "当期观察 · 未确认" : "历史观察 · 未确认");
         set("cash-ratio", account ? `${account.valuation_date} · 现金 ${totalRatio(account.cash_amount)}` : "");
-        fatal.hidden = isFresh && !weeklyBaseline;
-        fatal.textContent = isFresh && weeklyBaseline
-          ? `最近一个完整交易周截至 ${data.freshness.data_end}。下次周更 ${dateTime(weekly.next_weekly_update)}（新加坡时间）。`
-          : isFresh ? "" : historicalModel
+        fatal.hidden = isFresh;
+        fatal.textContent = isFresh ? "" : historicalModel
           ? `正在查看截至 ${data.freshness.data_end} 的历史快照。`
           : `下期周度快照发布前，继续展示截至 ${data.freshness.data_end} 的数据。`;
         $("sleeve-list").closest("section").hidden = !rev;
@@ -619,6 +788,7 @@
           : "虚线标示本策略的入场和离场阈值。";
         $("b0-title").previousElementSibling.textContent = rev ? "A2 · 成长与价值" : "B0 · 成长与价值";
 
+        showTransfer(execution);
         if (rev) {
         set("target-date", rev.target_date);
         set("last-fill", execution.last_fill_session || "暂无");
@@ -629,7 +799,7 @@
           : execution.pending_session
           ? `模型订单由 ${execution.decision_date} 的周度决策生成，按规则在 ${execution.pending_session} 收盘执行。`
           : execution.reason === "execution_filter_hold"
-            ? `${execution.decision_date} 周度评估的单边资金转移量为 ${pct(execution.transfer_pct)}，低于 ${pct(execution.threshold_pct, 0)} 门槛。`
+            ? `未达到 ${pct(execution.threshold_pct, 0)} 的调仓门槛。`
             : `${execution.decision_date} 完成周度评估，模型维持仓位。`);
         set("execution-detail", elapsed ? "待下期核对" : execution.pending_session ? `下一批次 ${execution.pending_session}` : "当前无待成交批次");
 
@@ -661,35 +831,34 @@
         }
 
         const accountDate = account?.valuation_date;
-        const positionsDate = weekly?.target_date || data.freshness.data_end;
-        set("position-sessions", [
-          positionsDate ? `周末交易日 ${positionsDate}` : "周末交易日",
-          accountDate ? `华宝估值 ${accountDate} · ${historical ? "历史持仓" : "未确认"}` : "华宝持仓待更新",
-        ].join(" · "));
-        set("account-status", accountCurrent ? "持仓观察 · 未确认" : accountDate ? "历史持仓 · 未确认" : "暂无账户数据");
+        const compare = accountCurrent && !newerAccount;
+        $("holdings").setAttribute("data-account", compare ? "current" : account ? "historical" : "missing");
+        $("observed-key").hidden = !account;
+        set("weight-heading", account ? "仓位对照" : "目标仓位");
+        set("observed-heading", historical ? "历史仓位" : "华宝仓位");
+        set("position-sessions", accountDate ? `华宝估值 ${accountDate}` : "");
+        set("account-status", compare ? "当期观察，未经确认" : accountDate ? "历史持仓未确认，暂停偏差对比" : "暂无账户数据，仅展示模型目标");
         const accountWeightLabel = historical ? "华宝历史仓位" : "华宝实际仓位";
         const holdingAmountLabel = historical ? "华宝历史持仓市值" : "华宝持仓市值";
         set("account-legend", accountWeightLabel);
         set("holding-amount-heading", holdingAmountLabel);
 
         const width = value => Math.min(100, Math.max(0, Number(value)));
-        const weightBar = (value, type, label) => {
-          if (value == null) return `<div class="weight-line" aria-label="${label}暂无数据"><div class="weight-track"></div><strong class="missing">—</strong></div>`;
-          return `<div class="weight-line" aria-label="${label} ${pct(value)}"><div class="weight-track" aria-hidden="true">
-            <span class="${type}" style="width:${width(value)}%"></span></div><strong>${pct(value)}</strong></div>`;
-        };
+        const weightBar = (value, type) => `<div class="weight-track ${type}-track">
+          <span class="${type}" style="width:${value == null ? 0 : width(value)}%"></span></div>`;
         const allocations = data.allocation.items;
         $("position-rows").innerHTML = allocations.map(item => {
           const target = rev?.weights[item.asset]?.signal_target_pct ?? item.weight_pct;
           const actual = accountRows.get(item.asset);
           const details = actual?.etf_name ? esc(actual.etf_name) : "";
           const amount = actual?.actual_amount == null ? "—" : money(actual.actual_amount);
-          const deviation = accountCurrent && !newerAccount ? actual?.deviation_pp : null;
+          const deviation = compare ? actual?.deviation_pp : null;
           const tone = deviation > 0 ? "positive" : deviation < 0 ? "negative" : "missing";
           return `<tr class="${target === 0 && actual?.actual_amount === 0 ? "is-zero" : ""}"><th scope="row">${esc(item.label)}${details ? `<small>${details}</small>` : ""}</th>
-            <td>${weightBar(target, "theory", "本周信号目标")}
-              ${weightBar(actual?.actual_weight_pct, "actual", accountWeightLabel)}</td>
-            <td class="holding-amount"><span class="holding-amount-label">相对目标偏差</span><span class="${tone}">${deviation == null ? "—" : signed(deviation, " pp")}</span></td>
+            <td class="weight-bars" aria-hidden="true">${weightBar(target, "theory")}${weightBar(actual?.actual_weight_pct, "actual")}</td>
+            <td class="target-value">${pct(target)}</td>
+            <td class="observed-value">${actual?.actual_weight_pct == null ? "—" : pct(actual.actual_weight_pct)}</td>
+            <td class="deviation"><span class="holding-amount-label">相对目标偏差</span><span class="${tone}">${deviation == null ? "—" : signed(deviation, " pp")}</span></td>
             <td class="holding-amount"><span class="holding-amount-label">${holdingAmountLabel}</span><strong>${amount}</strong></td></tr>`;
         }).join("");
         const timing = [account?.observed_at && `读取 ${dateTime(account.observed_at)}`,
@@ -697,24 +866,24 @@
         set("account-note", newerAccount
           ? `持仓取自最近一次账本读取，估值日按最近完成交易日标记。账户观察与周度模型日期不同。${timing ? ` ${timing}` : ""}`
           : historical
-          ? `历史持仓按原估值日展示。${timing ? ` ${timing}` : ""}`
+          ? `持仓和市值按原估值日展示。${timing ? ` ${timing}` : ""}`
           : accountCurrent
             ? "华宝仓位为发布时观察值，未确认。"
             : "华宝仓位将在取得持仓观察后显示。");
         $("account-summary").innerHTML = account ? [
           ["现金", account.cash_amount], ["非策略持仓", account.non_strategy_amount], ["资产合计", account.total_value]
-        ].map(([label,amount],i) => `<tr class="${i === 1 && amount > 0 ? "outside" : ""}"><th scope="row">${label}</th>
-          <td colspan="2">${totalRatio(amount)}</td><td class="holding-amount">${amount == null ? "—" : money(amount)}</td></tr>`).join("") : "";
+        ].map(([label,amount],i) => `<tr class="${i === 1 && amount > 0 ? "outside" : ""}"><th colspan="3" scope="row">${label}</th>
+          <td>${totalRatio(amount)}</td>${compare ? "<td></td>" : ""}<td class="holding-amount">${amount == null ? "—" : money(amount)}</td></tr>`).join("") : "";
         $("account-cash").hidden = !account;
         if (account) {
           const maximum = accountCurrent && !newerAccount && account.max_abs_deviation_pct != null
             ? `最大单项偏差 ${Number(account.max_abs_deviation_pct).toFixed(2)} pp。` : "";
-          set("account-cash", maximum + "现金和非策略持仓占总资产的比例按资产合计计算。策略仓位以扣除非策略持仓后的本金为分母。是否调仓须在本机核对全部持仓和现金。");
+          set("account-cash", maximum + "现金和非策略持仓按总资产计算，策略仓位按扣除非策略持仓后的本金计算。模型维持仓位时，账户仍可能需要调整，须在本机核对持仓和现金。");
         }
 
         if (rev) {
-        $("model-weights").innerHTML = `<table><thead><tr><th scope="col">资产</th><th scope="col">本周理论目标</th><th scope="col">模型持仓</th>
-          <th scope="col">权重差 (理论 − 持仓)</th><th scope="col">信号目标</th></tr></thead><tbody>${allocations.map(item => {
+        $("model-weights").innerHTML = `<table><thead><tr><th scope="col">资产</th><th scope="col">理论目标</th><th scope="col">模型持仓</th>
+          <th scope="col">理论 − 持仓</th><th scope="col">信号目标</th></tr></thead><tbody>${allocations.map(item => {
             const model = rev.weights[item.asset];
             return `<tr><th scope="row">${esc(item.label)}</th><td>${pct(model.theoretical_pct)}</td><td>${pct(model.model_position_pct)}</td><td>${signed(model.theoretical_pct - model.model_position_pct, " pp")}</td><td>${pct(model.signal_target_pct)}</td></tr>`;
           }).join("")}</tbody><tfoot><tr><td colspan="5">单边资金转移量 = Σ|Δ| ÷ 2 = ${execution.reason === "initial_build" ? "—" : pct(execution.transfer_pct)} · 门槛 ${pct(execution.threshold_pct,0)}</td></tr></tfoot></table>`;
@@ -740,7 +909,8 @@
         set("run-id", data.authority.run_id);
         set("reference-run-id", data.authority.reference_run_id);
         set("page-foot", `快照生成时间 ${data.generated_at} · 公开监控页`);
-        $("snapshot-content").hidden = false;
+        $("navigation").hidden = $("snapshot-content").hidden = false;
+        markSection();
 
         const linePath = (points, x, y) => points.map((point, index) => `${index ? "L" : "M"}${x(point,index).toFixed(2)},${y(point,index).toFixed(2)}`).join(" ");
         const performanceAssets = data.performance.assets || {};
@@ -810,8 +980,8 @@
           const visibleAssets = Object.keys(performanceAssets).filter(asset =>
             activeAssets.has(asset) && performanceAssets[asset].horizons?.[horizon]?.points?.length);
           const assetWindows = visibleAssets.map(asset => ({ asset, points: toReturns(performanceAssets[asset].horizons[horizon].points) }));
-          const W=1000, font=Math.max(12, Math.ceil(10.5*W/(chart.clientWidth || 900)));
-          const L=Math.max(68,4*font), R=22, T=Math.max(20,font), NB=238, DT=NB+2*font+16, DB=DT+Math.max(86,4*font);
+          const W=chart.clientWidth || 900, font=W < 480 ? 11 : 12;
+          const L=4*font + 6, R=9, T=14, NB=Math.max(168, W*.27), DT=NB+30, DB=DT+Math.max(65,W*.1);
           chart.setAttribute("viewBox", `0 0 ${W} ${DB+2.6*font}`);
           chart.style.fontSize = `${font}px`;
           // Log spacing applies to the rebased NAV, which is 1 + cumulative return.
@@ -825,7 +995,7 @@
           const returnDigits=(unscaleReturn(nhi)-unscaleReturn(nlo))<10?1:0;
           const zeroY = yReturn({returnPct: 0});
           const yTicks=[0,.33,.66,1].map(r=>{const v=unscaleReturn(nhi-r*(nhi-nlo)),y=T+r*(NB-T);if (Math.abs(y-zeroY)<1.75*font) return "";return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e5eae5"/><text x="${L-12}" y="${y+4}" text-anchor="end" fill="#7b877f" font-size="inherit">${pct(v, returnDigits)}</text>`}).join("");
-          const ids=[0,Math.floor((points.length-1)/2),points.length-1], xTicks=ids.map(i=>`<text x="${x(points[i],i)}" y="${DB+1.9*font}" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#7b877f" font-size="inherit">${esc(points[i].date)}</text>`).join("");
+          const ids=W<290 ? [0,points.length-1] : [0,Math.floor((points.length-1)/2),points.length-1], xTicks=ids.map(i=>`<text x="${x(points[i],i)}" y="${DB+1.9*font}" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#536760" font-size="inherit">${esc(points[i].date)}</text>`).join("");
           const assetDrawdowns=assetWindows.map(series=>`<path d="${linePath(series.points,x,yDD)}" fill="none" stroke="${assetColors[series.asset]}" stroke-width="1.45" stroke-dasharray="5 4" opacity=".78"/>`).join("");
           const assetReturns=assetWindows.map(series=>`<path data-return-series="${esc(series.asset)}" d="${linePath(series.points,x,yReturn)}" fill="none" stroke="${assetColors[series.asset]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".84"/>`).join("");
           const drawdownPlot = `<line x1="${L}" y1="${DT}" x2="${W-R}" y2="${DT}" stroke="#dfe5df"/><path d="${area}" fill="rgba(164,69,60,.16)"/>${assetDrawdowns}<path d="${dd}" fill="none" stroke="#a4453c" stroke-width="1.5"/><text x="${L-12}" y="${DT+4}" text-anchor="end" fill="#7b877f" font-size="inherit">0%</text><text x="${L-12}" y="${DB+4}" text-anchor="end" fill="#a4453c" font-size="inherit">${minDD.toFixed(0)}%</text>`;
@@ -935,11 +1105,12 @@
         $("weeks").innerHTML = data.b0.state === "neutral" ? "" : Array.from({length:data.b0.max_hold_weeks},
           (_,i) => `<i class="${i < data.b0.held_weeks ? "" : "future"}"></i>`).join("");
         function renderB0() {
-          const svg = $("b0-chart"), font = Math.max(12,Math.ceil(10*760/(svg.clientWidth || 650)));
-          const points=data.b0.series,W=760,L=Math.max(88,Math.ceil(font*6.5)),R=18,T=18,B=266, vals=points.map(p=>Number(p.z)),lo=Math.min(low-.5,...vals)-.2,hi=Math.max(high+.5,...vals)+.2;
+          const svg = $("b0-chart"), W=svg.clientWidth || 650, font=W < 480 ? 11 : 12;
+          const points=data.b0.series,L=font*6.3,R=9,T=12,B=Math.max(175,Math.min(285,W*.46)), vals=points.map(p=>Number(p.z)),lo=Math.min(low-.5,...vals)-.2,hi=Math.max(high+.5,...vals)+.2;
+          svg.setAttribute("viewBox", `0 0 ${W} ${B+30}`);
           const x=(_p,i)=>L+i/Math.max(points.length-1,1)*(W-L-R),y=p=>T+(hi-Number(p.z))/(hi-lo)*(B-T),yv=v=>T+(hi-v)/(hi-lo)*(B-T),path=linePath(points,x,y);
           const levels=[{v:high,l:high+" 价值入场",c:"#a9661f"},{v:exit,l:exit+" 离场",c:"#8a948e"},{v:low,l:low+" 成长入场",c:"#39758c"}].map(o=>`<line x1="${L}" y1="${yv(o.v)}" x2="${W-R}" y2="${yv(o.v)}" stroke="${o.c}" stroke-dasharray="5 5"/><text x="${L-6}" text-anchor="end" y="${yv(o.v)+4}" fill="${o.c}" font-size="${font}">${o.l}</text>`).join("");
-          const ids=[0,Math.floor((points.length-1)/2),points.length-1],dates=ids.map(i=>`<text x="${x(points[i],i)}" y="292" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#7b877f" font-size="${font}">${esc(points[i].date)}</text>`).join("");
+          const ids=W<305 ? [0,points.length-1] : [0,Math.floor((points.length-1)/2),points.length-1],dates=ids.map(i=>`<text x="${x(points[i],i)}" y="${B+22}" text-anchor="${i===0?"start":i===points.length-1?"end":"middle"}" fill="#536760" font-size="${font}">${esc(points[i].date)}</text>`).join("");
           svg.innerHTML=`<rect x="${L}" y="${T}" width="${W-L-R}" height="${yv(high)-T}" fill="#fcf3e5"/>
             <rect x="${L}" y="${yv(low)}" width="${W-L-R}" height="${B-yv(low)}" fill="#e8f3f5"/>
             ${levels}<path d="${path}" fill="none" stroke="#176b52" stroke-width="2.5"/>${dates}<g data-cursor></g>`;
@@ -991,7 +1162,7 @@
         $("rebalance-kpis").innerHTML = `<div class="metric"><span>买入合计</span><strong class="positive">${money(buys)}</strong></div>
           <div class="metric"><span>卖出合计</span><strong class="negative">${money(sells)}</strong></div>
           <div class="metric"><span>净资金流（买入为正）</span><strong>${money(buys-sells)}</strong></div>
-          <div class="metric"><span>计划有效截止时间（新加坡）</span><strong>${dateTime(plan.valid_until)}</strong><small id="remaining"></small></div>`;
+          <div class="metric"><span>有效至（新加坡）</span><strong>${dateTime(plan.valid_until)}</strong><small id="remaining"></small></div>`;
         function tick() {
           const ms = Date.parse(plan.valid_until) - Date.now();
           if (ms <= 0) return renderRebalance(plan, snapshot, "expired");
@@ -1003,9 +1174,11 @@
 
       let loading = false;
       let fingerprint;
-      async function reload() {
+      async function reload(event) {
         if (loading) return;
         loading = true;
+        const manual = event?.type === "click";
+        $("refresh-feedback").classList.toggle("show", false);
         $("manual-refresh").disabled = true;
         try {
           const stamp = Date.now();
@@ -1028,18 +1201,29 @@
             const time = new Date().toLocaleTimeString("zh-CN", {timeZone:"Asia/Singapore",hour:"2-digit",minute:"2-digit"});
             set("refresh-feedback", `已核对最新快照 · ${time}`);
           } else {
+            const opening = $("snapshot-content").hidden;
             render(data, calendar);
             renderRebalance(plan, data, state);
             fingerprint = next;
             set("refresh-feedback", "已加载已发布数据");
+            if (opening && window.location?.hash) {
+              const section = $(window.location.hash.slice(1));
+              if (section === $("evidence")) section.open = true;
+              section?.scrollIntoView({behavior:"instant"});
+            }
           }
+          if (manual) $("refresh-feedback").classList.toggle("show", true);
         } catch {
           fingerprint = null;
           renderRebalance(null, {}, "missing");
           set("refresh-feedback", "重新加载失败，计划金额已隐藏，请稍后重试");
           fatal.hidden = false;
           fatal.setAttribute("data-tone", "error");
-          fatal.textContent = "暂时无法核验已发布的组合快照。";
+          const initial = $("snapshot-content").hidden;
+          set("freshness-status", initial ? "核验失败" : "加载失败 · 上次快照");
+          fatal.textContent = initial ? "暂时无法核验已发布的组合快照，请重新加载。"
+            : "未能核验最新快照。下方保留上次加载的内容，计划金额已隐藏，请重新加载。";
+          $("refresh-feedback").classList.toggle("show", !initial);
         } finally {
           $("manual-refresh").disabled = false;
           loading = false;
